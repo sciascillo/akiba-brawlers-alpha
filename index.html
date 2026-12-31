@@ -3,66 +3,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Akiba Brawlers — v2.3</title>
+<title>Akiba Brawlers Alpha — v2.3</title>
 <link rel="icon" href="assets/favicon.png">
-<meta name="description" content="Akiba Brawlers: picchiaduro 2D giocabile nel browser. 6 lottatori, 4 stage animati, combo, parata perfetta, special e super.">
-<meta property="og:title" content="Akiba Brawlers">
+<meta name="description" content="Akiba Brawlers Alpha: picchiaduro 2D giocabile nel browser.">
+<meta property="og:title" content="Akiba Brawlers Alpha">
 <meta property="og:description" content="Picchiaduro 2D giocabile nel browser: 6 lottatori, 4 stage di Tokyo.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://sciascillo.github.io/akiba-brawlers-alpha/">
-<meta property="og:image" content="https://sciascillo.github.io/akiba-brawlers-alpha/assets/menu/social-preview.png">
+<meta property="og:url" content="https://sciascillo.github.io/akiba-brawlers-alpha-v23/">
+<meta property="og:image" content="https://sciascillo.github.io/akiba-brawlers-alpha-v23/assets/menu/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Akiba Brawlers">
+<meta property="og:image:alt" content="Akiba Brawlers Alpha">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Akiba Brawlers">
+<meta name="twitter:title" content="Akiba Brawlers Alpha">
 <meta name="twitter:description" content="Picchiaduro 2D giocabile nel browser: 6 lottatori, 4 stage di Tokyo.">
-<meta name="twitter:image" content="https://sciascillo.github.io/akiba-brawlers-alpha/assets/menu/social-preview.png">
+<meta name="twitter:image" content="https://sciascillo.github.io/akiba-brawlers-alpha-v23/assets/menu/social-preview.png">
 <style>
 @font-face{font-family:AkibaBrawlers;src:url(assets/fonts/AkibaBrawlers-Regular.woff2) format("woff2"),url(assets/fonts/AkibaBrawlers-Regular.ttf) format("truetype");font-display:swap}
 @font-face{font-family:AkibaBrawlers;src:url(assets/fonts/Bangers.ttf) format("truetype");font-display:swap}
 @font-face{font-family:Rajdhani;src:url(assets/fonts/Rajdhani-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
 @font-face{font-family:Rajdhani;src:url(assets/fonts/Rajdhani-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
-@font-face{font-family:"Archivo Black";src:url(assets/fonts/ArchivoBlack.ttf) format("truetype");font-display:swap}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--red:#ff102e;--cyan:#35e6ff;--gold:#ffd21f;--ink:#05050c;--glass:rgba(5,7,15,.94);--line:rgba(0,216,255,.45)}
-html{scroll-behavior:smooth}
-body{background:var(--ink);color:#f2f6ff;font-family:Rajdhani,sans-serif;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:linear-gradient(rgba(5,5,12,.72),rgba(5,5,12,.94)),url(assets/menu/menu-bg.webp) center/cover fixed}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(112deg,rgba(255,16,46,.24) 0 34%,transparent 34% 66%,rgba(0,216,255,.20) 66%);mix-blend-mode:screen}
-a{color:inherit;text-decoration:none}
-.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:22px;padding:10px clamp(14px,4vw,54px);background:rgba(5,5,12,.86);backdrop-filter:blur(14px);border-bottom:2px solid var(--red);box-shadow:0 10px 40px rgba(0,0,0,.55)}
-.topbar .home{font-family:AkibaBrawlers,sans-serif;font-size:23px;letter-spacing:2px;color:#fff}
-.topbar .home:hover{color:var(--cyan)}
-.topbar nav{margin-left:auto;display:flex;gap:20px;font-family:AkibaBrawlers,sans-serif;font-size:21px;letter-spacing:1px}
-.topbar nav a:hover{color:var(--cyan)}
-.version{font-family:"Archivo Black",sans-serif;font-size:12px;color:#071018;background:var(--gold);padding:6px 12px;transform:skewX(-12deg)}
-.hero{position:relative;display:grid;place-items:center;text-align:center;padding:22px 18px 14px;overflow:hidden}
-.hero-heroes{position:absolute;inset:0;pointer-events:none}
-.hero-heroes img{position:absolute;bottom:-4%;height:min(88%,760px);opacity:.58;filter:drop-shadow(0 0 34px rgba(255,16,46,.55));transition:opacity 1.2s ease;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(0deg,transparent,#000 22%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent),linear-gradient(0deg,transparent,#000 22%);mask-composite:intersect}
-.hero-heroes img.left{left:max(-40px,2vw)}
-.hero-heroes img.right{right:max(-40px,2vw);transform:scaleX(-1);filter:drop-shadow(0 0 34px rgba(0,216,255,.55))}
-.hero-inner{position:relative;z-index:2;max-width:920px}
-.hero-logo{width:min(500px,86vw);filter:drop-shadow(0 14px 44px rgba(255,16,46,.72));animation:slam .65s cubic-bezier(.2,1.6,.4,1) both,floaty 4.5s ease-in-out 1s infinite}
-@keyframes slam{from{transform:scale(1.7) rotate(-4deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
-@keyframes floaty{50%{transform:translateY(-8px) scale(1.012)}}
-.hero p{font-size:clamp(17px,2vw,21px);font-weight:700;color:#fff;max-width:780px;margin:10px auto 16px;text-shadow:0 2px 4px #000;background:rgba(5,5,12,.78);padding:12px 18px;border:1px solid rgba(53,230,255,.55)}
-.cta{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
-.btn{font-family:AkibaBrawlers,sans-serif;font-size:26px;letter-spacing:1px;padding:10px 34px 7px;color:#fff;background:linear-gradient(135deg,#ff102e,#8f0a18);border:2px solid #ff8a96;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);box-shadow:0 14px 38px rgba(255,16,46,.45);cursor:pointer}
-.btn.alt{background:linear-gradient(135deg,rgba(0,216,255,.28),rgba(8,10,22,.9));border-color:var(--cyan)}
-.btn:hover{filter:brightness(1.18);transform:translateY(-2px)}
-.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-.stats div{background:var(--glass);border:1px solid var(--line);padding:10px 22px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);backdrop-filter:blur(10px)}
-.stats b{font-family:AkibaBrawlers,sans-serif;font-size:32px;color:var(--gold);display:block;line-height:1}
-.stats span{font-weight:700;letter-spacing:2px;font-size:15px;color:#eef5ff}
-section{max-width:1240px;margin:0 auto;padding:52px clamp(16px,4vw,44px)}
-.kicker{font-family:"Archivo Black",sans-serif;color:var(--cyan);letter-spacing:4px;font-size:15px;text-shadow:0 2px 3px #000}
-h2{font-family:AkibaBrawlers,sans-serif;font-size:clamp(44px,7vw,76px);letter-spacing:2px;line-height:1;text-shadow:0 5px 0 #8f0a18,0 10px 30px #000;margin:4px 0 12px}
-.lead{font-size:21px;font-weight:700;color:#f4f8ff;max-width:840px;margin-bottom:34px;text-shadow:0 2px 4px #000;background:rgba(5,5,12,.82);padding:12px 16px;border-left:5px solid var(--cyan)}
-#gioca{max-width:1320px;width:100%;padding-top:16px}
-.game-shell{position:relative;padding:8px;background:linear-gradient(135deg,rgba(255,16,46,.55),rgba(8,10,22,.92) 38%,rgba(0,216,255,.5));clip-path:polygon(26px 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%,0 26px);box-shadow:0 30px 90px rgba(0,0,0,.7)}
-#wrap{position:relative;width:100%;aspect-ratio:16/9;border:2px solid rgba(255,255,255,.35);overflow:hidden;background:#0d0d14}
-#wrap:fullscreen{width:100%;height:100%;border:0;background:#0d0d14}
+:root{--red:#ff102e;--cyan:#35e6ff;--gold:#ffd21f;--ink:#05050c;--line:rgba(0,216,255,.45)}
+html,body{height:100%}
+body{background:var(--ink);color:#f2f6ff;font-family:Rajdhani,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+header{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:6px 12px 2px}
+header img{height:clamp(54px,13dvh,116px);width:auto;max-width:88vw;object-fit:contain;filter:drop-shadow(0 8px 26px rgba(255,16,46,.55))}
+main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
+#wrap{position:relative;width:min(100%,calc((100dvh - clamp(54px,13dvh,116px) - 74px)*16/9));aspect-ratio:16/9;max-height:100%;border:2px solid rgba(255,255,255,.35);overflow:hidden;background:#0d0d14}
+#wrap:fullscreen{width:100%;height:100%;max-height:none;border:0;background:#0d0d14}
 #game{position:relative;width:100%;height:100%;overflow:hidden}
 #game canvas{position:relative;z-index:2;display:block;margin:0 auto;background:transparent;width:100%!important;height:100%!important}
 .stage-video{position:absolute;z-index:1;display:block;object-fit:cover;pointer-events:none;background:#0d0d14}
@@ -73,156 +42,37 @@ h2{font-family:AkibaBrawlers,sans-serif;font-size:clamp(44px,7vw,76px);letter-sp
 #aba-loading-pct{font-family:AkibaBrawlers,sans-serif;font-size:30px;letter-spacing:2px}
 #aba-loading-status{color:#fff;font-size:20px;text-shadow:0 2px 4px #000;font-weight:700;letter-spacing:1px}
 #aba-loading-retry{display:none;background:#14141c;color:#fff;border:2px solid var(--red);padding:9px 22px;font-family:AkibaBrawlers,sans-serif;font-size:20px;cursor:pointer}
-#bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
-#bar button{background:var(--glass);color:#fff;border:1px solid var(--line);padding:9px 22px;font-family:AkibaBrawlers,sans-serif;font-size:21px;letter-spacing:1px;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+#bar{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:6px 8px 10px}
+#bar button{background:rgba(5,7,15,.94);color:#fff;border:1px solid var(--line);padding:7px 20px;font-family:AkibaBrawlers,sans-serif;font-size:20px;letter-spacing:1px;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 #bar button:hover{border-color:var(--gold);color:var(--gold)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
-.card{position:relative;overflow:hidden;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);min-height:300px}
-.card::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,var(--accent,#ff102e) 0 12%,transparent 46%);opacity:.32}
-.card img.hero-img{position:absolute;right:-8px;bottom:0;height:292px;opacity:.92;filter:drop-shadow(0 10px 24px rgba(0,0,0,.65))}
-.card .body{position:relative;z-index:2;padding:24px;max-width:72%;background:linear-gradient(90deg,rgba(5,7,15,.96),rgba(5,7,15,.88) 78%,transparent);min-height:300px}
-.card h3{font-family:AkibaBrawlers,sans-serif;font-size:42px;letter-spacing:1px;line-height:1;text-shadow:0 4px 0 rgba(0,0,0,.65)}
-.card .title{color:#ffe45c;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:16px;text-shadow:0 2px 3px #000}
-.card p{font-size:18px;font-weight:700;color:#fff;margin:10px 0 16px;text-shadow:0 2px 3px #000}
-.move{font-size:19px;font-weight:700;margin-top:7px;color:#fff;text-shadow:0 2px 3px #000}.move span{color:var(--cyan);font-family:"Archivo Black",sans-serif;font-size:13px;letter-spacing:2px;display:block}
-.stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
-.stage-card{position:relative;overflow:hidden;min-height:320px;border:1px solid var(--line);clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)}
-.stage-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
-.stage-card:hover img{transform:scale(1.07)}
-.stage-card .body{position:absolute;inset:auto 0 0;padding:70px 22px 22px;background:linear-gradient(transparent,rgba(5,5,12,.97) 42%)}
-.stage-card h3{font-family:AkibaBrawlers,sans-serif;font-size:38px;letter-spacing:1px}
-.stage-card .sub{color:var(--cyan);font-size:17px;font-weight:700;letter-spacing:2px;text-shadow:0 2px 3px #000}
-.stage-card p{font-size:18px;font-weight:700;color:#fff;text-shadow:0 2px 3px #000}
-.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-.panel{background:var(--glass);border:1px solid var(--line);padding:26px;backdrop-filter:blur(12px);clip-path:polygon(20px 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%,0 20px)}
-.panel h3{font-family:AkibaBrawlers,sans-serif;font-size:34px;color:var(--gold);letter-spacing:1px;margin-bottom:12px}
-.panel li{list-style:none;font-size:19px;font-weight:700;color:#fff;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.09)}
-kbd{font-family:"Archivo Black",sans-serif;font-size:12px;background:#f2f6ff;color:#101426;padding:3px 8px;border-radius:4px;box-shadow:0 3px 0 #8fa0b8}
-footer{border-top:2px solid var(--red);background:rgba(5,5,12,.92);text-align:center;padding:44px 18px 54px}
-footer .footer-title{font-family:AkibaBrawlers,sans-serif;font-size:30px;letter-spacing:3px;color:#fff;text-shadow:0 3px 0 #8f0a18,0 6px 20px #000}
-footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
-@media(max-width:760px){.topbar{justify-content:space-between;padding:10px 14px}.topbar nav{display:none}.hero{padding:14px 10px 6px}.hero-logo{width:min(400px,84vw)}.hero-heroes img{height:70%;opacity:.30}.hero p{padding:8px 10px}.stats{display:none}.cta{gap:10px}.btn{font-size:23px;padding:9px 24px 6px}section{padding:40px 14px}#gioca{padding:10px 4px 36px}#gioca h2{font-size:42px}#gioca .lead{font-size:17px;margin-bottom:14px;padding:9px 12px}.game-shell{padding:4px;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}#bar{gap:8px;margin-top:10px;padding:0 6px}#bar button{flex:1 1 42%;font-size:20px;padding:12px 8px}#btnPlay{flex-basis:100%;background:linear-gradient(135deg,#ff102e,#8f0a18);border-color:#ff8a96;font-size:24px}.card .body{max-width:76%}.grid{grid-template-columns:1fr}}
+@media(max-width:760px){header{padding:4px 8px 0}header img{height:clamp(44px,11dvh,84px)}main{padding:2px 2px}#wrap{width:min(100%,calc((100dvh - clamp(44px,11dvh,84px) - 104px)*16/9))}#bar{gap:6px;padding:6px 4px 8px}#bar button{flex:1 1 42%;font-size:19px;padding:10px 6px}#btnPlay{flex-basis:100%;background:linear-gradient(135deg,#ff102e,#8f0a18);border-color:#ff8a96;font-size:22px}}
 </style>
 </head>
 <body>
-<header class="topbar">
-  <a class="home" href="#top" aria-label="Torna in alto">HOME</a>
-  <span class="version">v2.3</span>
-  <nav><a href="#gioca">GIOCA</a><a href="#personaggi">LOTTATORI</a><a href="#stage">STAGE</a><a href="#comandi">COMANDI</a></nav>
+<header>
+  <img src="assets/menu/logo-alpha.png" alt="Akiba Brawlers Alpha">
 </header>
 
-<main id="top">
-<div class="hero">
-  <div class="hero-heroes" aria-hidden="true">
-    <img class="left" id="site-hero-left" src="assets/hero/sciascillo.webp" alt="">
-    <img class="right" id="site-hero-right" src="assets/hero/ciel.webp" alt="">
-  </div>
-  <div class="hero-inner">
-    <img class="hero-logo" src="assets/menu/logo-brawlers.webp" alt="Akiba Brawlers">
-    <p>Picchiaduro 2D nel browser: sei lottatori, quattro stage animati di Tokyo, combo, parata perfetta, special e super ad hoc. Nessuna installazione: premi e combatti.</p>
-    <div class="cta"><a class="btn" href="#gioca">GIOCA ORA</a><a class="btn alt" href="#personaggi">SCEGLI IL LOTTATORE</a></div>
-    <div class="stats">
-      <div><b>6</b><span>LOTTATORI</span></div><div><b>4</b><span>STAGE ANIMATI</span></div>
-      <div><b>2P</b><span>STESSA TASTIERA</span></div><div><b>v2.3</b><span>VERSIONE</span></div>
+<main>
+  <div id="wrap"><div id="game"></div>
+    <div id="aba-loading" role="status" aria-live="polite">
+      <img class="loading-logo" src="assets/menu/logo-alpha.png" alt="Akiba Brawlers Alpha">
+      <div class="aba-track"><div id="aba-loading-bar"></div></div>
+      <div id="aba-loading-pct">0%</div>
+      <div id="aba-loading-status">Caricamento motore…</div>
+      <button id="aba-loading-retry" type="button">RICARICA LA PAGINA</button>
     </div>
   </div>
-</div>
-
-<section id="gioca">
-  <div class="kicker">INSERT COIN</div><h2>IL RING È APERTO</h2>
-  <p class="lead">Arcade, Versus CPU, Training, 2 giocatori o CPU contro CPU. Per l'esperienza migliore usa lo schermo intero.</p>
-  <div class="game-shell">
-    <div id="wrap"><div id="game"></div>
-      <div id="aba-loading" role="status" aria-live="polite">
-        <img class="loading-logo" src="assets/menu/logo-animato.gif" alt="Akiba Brawlers">
-        <div class="aba-track"><div id="aba-loading-bar"></div></div>
-        <div id="aba-loading-pct">0%</div>
-        <div id="aba-loading-status">Caricamento motore…</div>
-        <button id="aba-loading-retry" type="button">RICARICA LA PAGINA</button>
-      </div>
-    </div>
-  </div>
-  <div id="bar">
-    <button id="btnPlay">GIOCA / SCHERMO INTERO</button>
-    <button id="btnSound">AUDIO: ON</button>
-    <button id="btnPause">PAUSA</button>
-    <button id="btnMenu">MENU</button>
-  </div>
-</section>
-
-<section id="personaggi">
-  <div class="kicker">ROSTER COMPLETO</div><h2>I LOTTATORI</h2>
-  <p class="lead">Ognuno con special e super proprie, suoni dedicati e una citazione da ricordare mentre voli all'indietro.</p>
-  <div class="grid">
-    <article class="card" style="--accent:#d7dde8"><img class="hero-img" src="assets/hero/sciascillo.webp" alt="sciascillo"><div class="body"><h3>sciascillo</h3><div class="title">Guardia pesante</div><p>Occhiali, guanti e mani serie. Akihabara è mia.</p><div class="move"><span>SPECIAL</span>Restauro del retrogame</div><div class="move"><span>SUPER</span>Referto chiuso</div></div></article>
-    <article class="card" style="--accent:#ff2233"><img class="hero-img" src="assets/hero/bass.webp" alt="Bass"><div class="body"><h3>Bass</h3><div class="title">Passo leggero</div><p>Capelli lunghi, colpi rapidi, tempo rubato agli avversari.</p><div class="move"><span>SPECIAL</span>Non indugiamo oltre</div><div class="move"><span>SUPER</span>Tempo rubato</div></div></article>
-    <article class="card" style="--accent:#ff6a2e"><img class="hero-img" src="assets/hero/zechs.webp" alt="Zechs"><div class="body"><h3>Zechs</h3><div class="title">Pugni rossi</div><p>Barba, occhiali e zero pazienza. La cometa rossa colpisce dall'orbita.</p><div class="move"><span>SPECIAL</span>La cometa rossa</div><div class="move"><span>SUPER</span>Impatto della colonia</div></div></article>
-    <article class="card" style="--accent:#37d67a"><img class="hero-img" src="assets/hero/momo.webp" alt="Momo Gunplagirl"><div class="body"><h3>Momo Gunplagirl</h3><div class="title">Gunpla e artiglieria</div><p>Treccia rossa, tatuaggi e un carro armato del 1917.</p><div class="move"><span>SPECIAL</span>Renault FT</div><div class="move"><span>SUPER</span>Sbarramento totale</div></div></article>
-    <article class="card" style="--accent:#b44dff"><img class="hero-img" src="assets/hero/enigmimmo.webp" alt="Enigmimmo"><div class="body"><h3>Enigmimmo</h3><div class="title">L'ombra enigmatica</div><p>Nessuno sa chi sia. Tutti ricevono le sue lettere.</p><div class="move"><span>SPECIAL</span>Lettera Minatoria</div><div class="move"><span>SUPER</span>Ultima lettera</div></div></article>
-    <article class="card" style="--accent:#7a5cff"><img class="hero-img" src="assets/hero/ciel.webp" alt="Ciel con Nobu"><div class="body"><h3>Ciel</h3><div class="title">La segreta</div><p>Capelli blu, fiamme viola e un gattone che corre più di te.</p><div class="move"><span>SPECIAL</span>Nobu!</div><div class="move"><span>SUPER</span>Nobu, pensaci tu</div></div></article>
-  </div>
-</section>
-
-<section id="stage">
-  <div class="kicker">TOKYO IN LOOP</div><h2>GLI STAGE</h2>
-  <p class="lead">Quattro sfondi animati reali con parallax: la città si muove mentre combatti.</p>
-  <div class="stage-grid">
-    <article class="stage-card"><img src="assets/stages/akihabara-new-poster.jpg" alt="Akihabara"><div class="body"><h3>Akihabara</h3><div class="sub">AKIHABARA • TOKYO</div><p>Neon, maid alla palizzata e treno Yamanote sul ponte.</p></div></article>
-    <article class="stage-card"><img src="assets/stages/sensoji-3d-poster.jpg" alt="Tempio Sensoji"><div class="body"><h3>Tempio Sensoji</h3><div class="sub">ASAKUSA • TOKYO</div><p>Il tempio al tramonto, tra ciliegi e fumo d'incenso.</p></div></article>
-    <article class="stage-card"><img src="assets/stages/odaiba-crowd-poster.jpg" alt="Odaiba Diver City"><div class="body"><h3>Odaiba - Diver City</h3><div class="sub">ODAIBA • TOKYO</div><p>Il Gundam si trasforma davanti alla folla.</p></div></article>
-    <article class="stage-card"><img src="assets/stages/training-room-poster.jpg" alt="Training Room"><div class="body"><h3>Training Room</h3><div class="sub">ALLENAMENTO</div><p>La palestra bianca: attrezzi ai lati, centro libero.</p></div></article>
-  </div>
-</section>
-
-<section id="comandi">
-  <div class="kicker">COME SI GIOCA</div><h2>COMANDI</h2>
-  <p class="lead">Parata tenendo indietro, parata perfetta con un tocco indietro al momento giusto. Special a 25 di barra, super a 50.</p>
-  <div class="controls">
-    <div class="panel"><h3>PLAYER 1</h3><ul>
-      <li><kbd>A</kbd> <kbd>D</kbd> muoviti · <kbd>W</kbd> salto · <kbd>S</kbd> accovacciato</li>
-      <li><kbd>F</kbd> pugno · <kbd>G</kbd> calcio · <kbd>J</kbd> presa</li>
-      <li><kbd>H</kbd> special (25) · <kbd>U</kbd> super (50)</li>
-      <li><kbd>Shift</kbd> dash · <kbd>T</kbd> provocazione</li></ul></div>
-    <div class="panel"><h3>PLAYER 2</h3><ul>
-      <li><kbd>←</kbd> <kbd>→</kbd> muoviti · <kbd>↑</kbd> salto · <kbd>↓</kbd> accovacciato</li>
-      <li><kbd>,</kbd> pugno · <kbd>.</kbd> calcio · <kbd>K</kbd> presa</li>
-      <li><kbd>/</kbd> special · <kbd>'</kbd> super</li>
-      <li><kbd>Shift destro</kbd> dash · <kbd>L</kbd> provocazione</li></ul></div>
-    <div class="panel"><h3>COMBO E PAD</h3><ul>
-      <li>F→F→G · F→F→F · F→G · G→F</li>
-      <li>S+F→S+F→S+G · cancel in H/U</li>
-      <li>Controller PlayStation: ○ conferma/salto · ✕ annulla</li>
-      <li>□ pugno · △ calcio · R1 special · R2 super · Start pausa</li>
-      <li><kbd>P</kbd> pausa · <kbd>M</kbd> audio · <kbd>Q</kbd> menu</li></ul></div>
-  </div>
-</section>
 </main>
 
-<footer>
-  <div class="footer-title">AKIBA BRAWLERS</div>
-  <p>Akiba Brawlers <b>v2.3</b> — motore Phaser 3, gira nel browser.<br>
-  Sprite, stage, musiche e voci forniti da Francesco. Progetto fan-made non commerciale.</p>
-<p>Font "Akiba Brawlers" di sciascillo - Francesco Maria Mongelli</p>
-</footer>
+<div id="bar">
+  <button id="btnPlay">GIOCA / SCHERMO INTERO</button>
+  <button id="btnSound">AUDIO: ON</button>
+  <button id="btnPause">PAUSA</button>
+  <button id="btnMenu">MENU</button>
+</div>
 
 <script>
-  // Eroi sfumati a rotazione anche nella pagina, coerenti col title del gioco.
-  (() => {
-    const heroes = ["sciascillo","bass","zechs","momo","enigmimmo","ciel"];
-    const left = document.getElementById("site-hero-left");
-    const right = document.getElementById("site-hero-right");
-    let order = [...heroes].sort(() => Math.random() - .5), step = 0;
-    const show = () => {
-      left.style.opacity = 0; right.style.opacity = 0;
-      setTimeout(() => {
-        left.src = `assets/hero/${order[(step * 2) % 6]}.webp`;
-        right.src = `assets/hero/${order[(step * 2 + 1) % 6]}.webp`;
-        left.style.opacity = .58; right.style.opacity = .58;
-      }, 650);
-    };
-    show();
-    setInterval(() => { step++; show(); }, 6000);
-  })();
   // Overlay caricamento: logo + percentuale, ricarica dopo 8s.
   (() => {
     const t0 = Date.now();
@@ -256,7 +106,6 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
   document.getElementById("btnMenu").onclick = () => press("KeyQ");
   document.getElementById("btnPlay").onclick = async () => {
     const w = document.getElementById("wrap");
-    w.scrollIntoView({ behavior: "smooth", block: "center" });
     try {
       if (w.requestFullscreen) await w.requestFullscreen();
       if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
