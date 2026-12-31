@@ -17,7 +17,7 @@ sprite/stage/musiche/voci originali: progetto fan-made non commerciale.
 
 ## ▶️ Gioca ora
 
-**[https://sciascillo.github.io/akiba-brawlers-alpha-v23/](https://sciascillo.github.io/akiba-brawlers-alpha-v23/)**
+**[https://sciascillo.github.io/akiba-brawlers-alpha/](https://sciascillo.github.io/akiba-brawlers-alpha/)**
 
 Pagina diretta: logo Alpha sopra, gioco subito sotto, niente sito intorno.
 
