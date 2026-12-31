@@ -6,8 +6,11 @@ etichette. Non ridisegna le grafiche: conserva bordi, fiamme e metallo.
 """
 from PIL import Image, ImageDraw, ImageFilter
 from pathlib import Path
+import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+# absolute() e non resolve(): tools/ puo' essere un symlink, gli asset
+# vanno scritti nella copia da cui lo script viene lanciato.
+ROOT = Path(__file__).absolute().parents[1]
 V2 = ROOT / "assets" / "v2"
 
 def load(name):
@@ -16,6 +19,24 @@ def load(name):
 def save(img, name):
     img.save(V2 / f"{name}.png")
     print(name, img.size)
+
+def combo_hits_v23():
+    """HITS COUNTER intero dall'originale 366x178, senza il "2".
+
+    Ritaglio da x=178: H e C di COUNTER intere (a x=186 risultavano
+    mozzate a schermo); resta solo una scheggia del contorno del "2"
+    in alto a sinistra, cancellata col poligono. Risultato 188x178.
+    Uso: build_ui_v23.py combo (solo questo asset).
+    """
+    img = load("combo-hits").crop((178, 0, 366, 178))
+    alpha = img.getchannel("A")
+    ImageDraw.Draw(alpha).polygon([(0, 0), (11, 0), (3, 80), (0, 80)], fill=0)
+    img.putalpha(alpha)
+    save(img, "combo-hits-v23")
+
+if sys.argv[1:] == ["combo"]:
+    combo_hits_v23()
+    raise SystemExit(0)
 
 def clear_polygon(img, points):
     mask = Image.new("L", img.size, 0)
@@ -60,9 +81,8 @@ img = load("cornice-hero")
 img = clear_polygon(img, [(78, 38), (402, 38), (366, 428), (42, 428)])
 save(img, "cornice-hero-clean")
 
-# Combo: via il "2" incorporato tagliato a sinistra, resta HITS COUNTER.
-img = load("combo-hits-clean").crop((42, 0, 216, 178))
-save(img, "combo-hits-v23")
+# Combo: via il "2" incorporato, resta HITS COUNTER intero.
+combo_hits_v23()
 
 # Health: via linguette inferiori che lasciavano residui "II"/stelle;
 # P2 è specchio esatto ricolorato blu di P1.
