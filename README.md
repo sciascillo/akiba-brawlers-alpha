@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
+  <img src="assets/menu/logo-alpha.png" alt="Akiba Brawlers Alpha" width="760">
 </p>
 
-<h1 align="center">🥊 Akiba Brawlers — v2.3</h1>
+<h1 align="center">🥊 Akiba Brawlers Alpha — v2.3</h1>
 
 <p align="center">
-  <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
+  <img src="assets/menu/social-preview-alpha.png" alt="Akiba Brawlers Alpha — locandina" width="100%">
 </p>
 
-**Akiba Brawlers** è un picchiaduro 2D giocabile direttamente nel browser,
+**Akiba Brawlers Alpha** è un picchiaduro 2D giocabile direttamente nel browser,
 senza installazione: **6 lottatori** con special e super ad hoc, **4 stage
 animati** di Tokyo con parallax, combo, parata perfetta, dash, presa,
 stordimento e IA a 3 difficoltà. Arcade, Versus CPU, 2 giocatori sulla stessa
@@ -17,10 +17,9 @@ sprite/stage/musiche/voci originali: progetto fan-made non commerciale.
 
 ## ▶️ Gioca ora
 
-**[https://sciascillo.github.io/akiba-brawlers-alpha/](https://sciascillo.github.io/akiba-brawlers-alpha/)**
+**[https://sciascillo.github.io/akiba-brawlers-alpha-v23/](https://sciascillo.github.io/akiba-brawlers-alpha-v23/)**
 
-> Con la **v1.33 siamo usciti dall'Alpha**: il nome del gioco è Akiba Brawlers.
-> Lo slug della repo resta `akiba-brawlers-alpha`, quindi l'URL non cambia.
+Pagina diretta: logo Alpha sopra, gioco subito sotto, niente sito intorno.
 
 ## I lottatori (6)
 
