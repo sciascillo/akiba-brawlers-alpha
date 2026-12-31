@@ -29,9 +29,9 @@ check("pagina diretta: logo Alpha sopra, niente sito/fronsoli",
   !index.includes('class="topbar"') && !index.includes('class="hero"') &&
   !index.includes('id="personaggi"') && !index.includes('id="stage"') &&
   !index.includes('id="comandi"') && !index.includes("<footer"));
-check("leggibilità: stage desc/sub/istruzioni grandi e contrastate",
-  menu.includes('fontSize: "17px", color: "#7ee7ff"') &&
-  menu.includes('fontSize: "17px", color: "#ffffff"') &&
+check("leggibilità: stage desc 19px/sub 18px/istruzioni grandi e contrastate",
+  menu.includes('fontSize: "18px", color: "#7ee7ff"') &&
+  menu.includes('fontSize: "19px", color: "#ffffff"') &&
   menu.includes("FRECCE / A-D: scegli") &&
   !menu.includes('fontSize: "13px", color: "#8fa0b8"'));
 check("pagina diretta senza scroll: gioco subito sotto il logo",
@@ -101,14 +101,83 @@ check("card selezione primo piano volto faceCrop v2",
   (read("src/data.js").match(/faceCrop:\{x:/g) || []).length === 6 &&
   loader.includes("c.faceCrop") && menu.includes("c.faceCrop"));
 check("voce scegli-eroe solo step0", menu.includes('if (this.step === 0) voice("scegli-eroe")'));
-check("Versus: timer/watchdog/skip intatti",
+check("Versus: timer/watchdog/skip con gate asset+minimo 2,6s",
   menu.includes("this.time.delayedCall(2600, go)") &&
-  menu.includes("setTimeout(go, 3400)") && menu.includes("> 3200"));
+  menu.includes("armWatchdog(3400)") && menu.includes("> 3200") &&
+  menu.includes("this.versusMinMs = 2600") &&
+  menu.includes("queueFightAssets(this, this.registry.get(\"chosen\")") &&
+  menu.includes("this.load.start()") &&
+  menu.includes("this.load.once(\"complete\"") &&
+  !menu.includes("queueVersusAssets(this"));
+// --- Bugfix v2.3: scheda/OPTIONS/tag/layout/bg/aba-menu ---
+check("scheda: barre allineate cornici asset, fondo opaco, valori a destra",
+  menu.includes("const STAT_Y = [149, 206, 264, 321]") &&
+  menu.includes("x: 792, y, w: 324") &&
+  menu.includes("g.fillRect(x - 5, y - 13, w + 10, 26)") &&
+  menu.includes("this.add.text(1156, y, lab") &&
+  menu.includes("}).setOrigin(1,.5).setDepth(6)"));
+check("speciale/super due righe nella zona viola, niente invasione card",
+  menu.includes("specialPanel.fillRect(792, 352, 356, 52)") &&
+  menu.includes("`SPECIALE: ${c.special}\\nSUPER: ${c.super}`") &&
+  !menu.includes("640, 452"));
+check("descrizione Select separata da hint, depth sopra",
+  menu.includes("codePlate(this, 872, 640, 668, 34") &&
+  menu.includes("this.infoText = this.add.text(872, 640") &&
+  menu.includes('"hint-frecce", 220, 44, 8'));
+check("OPTIONS highlight reale + baseScale + righe non sovrapposte",
+  menu.includes("r.rowPlate?.setSelected(on)") &&
+  menu.includes('"v2-placca-selezionata-clean"') &&
+  menu.includes("text.baseScale = base") &&
+  menu.includes("r.text.setScale(baseScale * (on ? 1.05 : 1))") &&
+  menu.includes("plateText(this, W/2, y, 452, 44") &&
+  menu.includes("padY: 6"));
+check("OPTIONS nasconde desc/footer e li ripristina",
+  (menu.match(/this\.descPlate, this\.descText, \.\.\.\(this\.footerParts \|\| \[\]\)/g) || []).length === 2);
+check("tag CPU1/CPU2 coerenti hero/card/VS, tag card dentro griglia",
+  menu.includes("export function sideTagLabel(mode, step)") &&
+  menu.includes('if (mode === "cpucpu") return step === 0 ? "CPU1" : "CPU2"') &&
+  menu.includes("drawSideTag(this, 112, 132") &&
+  menu.includes("sideTagLabel(this.registry.get(\"mode\"), side)") &&
+  menu.includes("const tag = this.add.text(x - 24, y - 58"));
+check("nome card due righe, desc menu 24px, footer 20px",
+  menu.includes('const cardName = c.name.replace(" ", "\\n")') &&
+  menu.includes('fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center"') &&
+  (menu.match(/fontSize: "20px", color: "#ffd21f"/g) || []).length >= 1);
+check("StageSelect placca VS sotto titolo, desc 19px",
+  menu.includes('v2img(this, W/2, 48, "titolo-stage", 520, 96, 46)') &&
+  menu.includes("plateText(this, W/2, 122, 520, 38"));
+check("VS citazioni sopra pannello, hint non tagliato, stage non duplicato",
+  menu.includes("this.add.text(x, 586, `“${c.quote}”`") &&
+  menu.includes("codePanel(this,W/2,648,430,64") &&
+  menu.includes('this.add.text(W/2, 700, "○/Invio o tocco per saltare"') &&
+  !menu.includes("W/2+42,642,st.name"));
+check("bg opaco + rimozione video DOM in Select/Stage/Versus/MatchEnd",
+  (menu.match(/opaqueSceneBg\(this\);/g) || []).length >= 4 &&
+  menu.includes('document.querySelectorAll(".stage-video, .v2-menu-video")') &&
+  menu.includes('setBackgroundColor("#05050c")'));
+check("video menu sync fullscreenchange + scale resize, cleanup shutdown",
+  menu.includes('document.addEventListener("fullscreenchange",syncSoon)') &&
+  menu.includes('scene.scale?.on?.("resize",syncSoon)') &&
+  menu.includes('document.removeEventListener("fullscreenchange",syncSoon)'));
+check("Versus input ignorato primi 150ms, skip solo a gate aperto",
+  menu.includes("this.inputIgnoreUntil = this.versusStartedAt + 150") &&
+  menu.includes("if (this.versusGateOpen?.()) this.goFight()"));
+check("evento aba-menu ascoltato e rimosso a shutdown",
+  menu.includes('window.addEventListener("aba-menu", fn)') &&
+  menu.includes('window.removeEventListener?.("aba-menu", fn)') &&
+  (menu.match(/bindMenuEvent\(this,/g) || []).length >= 4);
 check("MatchEnd: occhi vincitore sopra VINCE",
   menu.indexOf('"eyes-" + w.id, "end"') < menu.indexOf("VINCE!"));
 
 // --- Smoke runtime scene menu con stub Phaser ---
-globalThis.window = { addEventListener() {}, removeEventListener() {} };
+const windowHandlers = {};
+globalThis.window = {
+  addEventListener: (n, f) => { (windowHandlers[n] ||= []).push(f); },
+  removeEventListener: (n, f) => {
+    windowHandlers[n] = (windowHandlers[n] || []).filter(h => h !== f);
+  },
+};
+const dispatchWindow = n => (windowHandlers[n] || []).slice().forEach(f => f());
 globalThis.document = { hidden: false, addEventListener() {} };
 Object.defineProperty(globalThis, "navigator", { value: { getGamepads: () => [] } });
 class Obj {
@@ -196,6 +265,35 @@ title2.optCursor = 1; title2.confirmOption(); title2.closeOptions();
 check("OPTIONS chiudibile (audio/difficoltà/schermo intero presenti)",
   !title2.optionsOpen && title2.optRows.length === 4);
 check("OPTIONS non avvia scene", !title2.started);
+const title3 = new scenes.TitleScene(); title3.create();
+title3.openOptions();
+check("OPTIONS aperto nasconde descrizione e footer",
+  title3.optionsOpen && title3.descText.visible === false &&
+  title3.descPlate.visible === false &&
+  title3.footerParts.every(p => p.visible === false));
+check("OPTIONS riga attiva scala baseScale*1.05, altre baseScale",
+  Math.abs(title3.optRows[0].text.scaleX -
+    title3.optRows[0].text.baseScale * 1.05) < 1e-9 &&
+  Math.abs(title3.optRows[1].text.scaleX -
+    title3.optRows[1].text.baseScale) < 1e-9 &&
+  title3.optRows.every(r => typeof r.text.baseScale === "number"));
+title3.optCursor = 2; title3.refreshOptions();
+check("OPTIONS highlight si sposta con il cursore (glow+scala)",
+  title3.optRows[2].glow.visible === true &&
+  title3.optRows[0].glow.visible === false &&
+  Math.abs(title3.optRows[2].text.scaleX -
+    title3.optRows[2].text.baseScale * 1.05) < 1e-9);
+dispatchWindow("aba-menu");
+check("aba-menu al Title chiude OPTIONS senza cambiare difficoltà",
+  !title3.optionsOpen && title3.descText.visible === true &&
+  title3.footerParts.every(p => p.visible === true) &&
+  title3.registry.get("difficulty") === "normale" && !title3.started);
+check("sideTagLabel CPU VS CPU / 2P / CPU coerenti",
+  scenes.sideTagLabel("cpucpu", 0) === "CPU1" &&
+  scenes.sideTagLabel("cpucpu", 1) === "CPU2" &&
+  scenes.sideTagLabel("2p", 1) === "P2" &&
+  scenes.sideTagLabel("cpu", 1) === "CPU" &&
+  scenes.sideTagLabel("cpu", 0) === "P1");
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();
 check("Select step0: 6 card, tutte sbloccate",
@@ -213,6 +311,27 @@ selM.registry.set("mode", "cpucpu"); selM.registry.set("chosen", [3, 4]);
 selM.create(); selM.cursor = 4; selM.refresh(); selM.confirm();
 check("CPU vs CPU Momo vs Enigmimmo -> StageSelect",
   selM.started === "StageSelect" && selM.registry.get("chosen").join() === "3,4");
+const selCpu = new scenes.SelectScene(); selCpu.init({ step: 1 });
+selCpu.registry.set("mode", "cpucpu"); selCpu.registry.set("chosen", [0, 3]);
+selCpu.create(); selCpu.cursor = 3; selCpu.refresh();
+check("Select CPU VS CPU: tag hero CPU2, card CPU2/CPU1, nome Momo due righe",
+  selCpu.heroTag.some(p => p.text === "CPU2") &&
+  selCpu.cards[3].tag.text === "CPU2" &&
+  selCpu.cards[0].tag.text === "CPU1" &&
+  selCpu.cards[3].parts.some(p => p.text === "Momo\nGunplagirl"));
+check("Select scheda: barre y asset, valori x1156, speciale due righe y378",
+  selCpu.statBars.map(b => b.y).join() === "149,206,264,321" &&
+  selCpu.statBars.every(b => b.x === 792 && b.w === 324) &&
+  selCpu.statLabels.every(l => l.x === 1156) &&
+  selCpu.specialText.y === 378 &&
+  selCpu.specialText.text === "SPECIALE: Renault FT\nSUPER: Sbarramento totale" &&
+  selCpu.infoText.y === 640);
+const selMenu = new scenes.SelectScene(); selMenu.init({ step: 0 });
+selMenu.registry.set("difficulty", "difficile"); selMenu.create();
+dispatchWindow("aba-menu");
+check("aba-menu in Select -> Title, difficoltà invariata",
+  selMenu.started === "Title" &&
+  selMenu.registry.get("difficulty") === "difficile");
 const sel2 = new scenes.SelectScene(); sel2.init({ step: 1 });
 sel2.registry.set("chosen", [1, 2]); sel2.create(); sel2.confirm();
 check("Select step1 conferma -> StageSelect", sel2.started === "StageSelect");
@@ -257,7 +376,25 @@ check("Akihabara confermabile -> Versus", stage3.started === "Versus" &&
 const versus = new scenes.VersusScene(); versus.create();
 check("Versus crea con watchdog armato su stage reale", !!versus.versusWatchdog && !versus.noStage);
 versus.goFight();
-check("Versus -> Fight su stage reale", versus.started === "Fight" && !versus.noStage);
+check("Versus gate chiuso (minimo 2,6s non trascorso): niente Fight",
+  !versus.started && !versus.versusGateOpen());
+versus.fightAssetsReady = false;
+versus.versusStartedAt = Date.now() - 5000;
+versus.goFight();
+check("Versus gate chiuso (asset Fight non pronti): niente Fight",
+  !versus.started && !versus.versusGateOpen());
+versus.fightAssetsReady = true;
+versus.goFight();
+check("Versus gate aperto -> Fight su stage reale",
+  versus.started === "Fight" && !versus.noStage);
+const versusMenu = new scenes.VersusScene();
+versusMenu.registry.set("mode", "cpucpu"); versusMenu.create();
+check("Versus CPU VS CPU: stato caricamento nel pannello, input ignorato 150ms",
+  !!versusMenu.versusStatus &&
+  versusMenu.inputIgnoreUntil - versusMenu.versusStartedAt === 150);
+dispatchWindow("aba-menu");
+check("aba-menu in Versus -> Title, watchdog cancellato",
+  versusMenu.started === "Title" && !versusMenu.versusWatchdog);
 const end = new scenes.MatchEndScene(); end.create();
 check("MatchEnd crea menu placche", end.menu.rows.length >= 3);
 

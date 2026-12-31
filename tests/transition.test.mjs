@@ -14,7 +14,9 @@ globalThis.window = {
   AudioContext: class {
     constructor() { this.state = "running"; this.destination = {}; }
     createGain() { return { gain: { value: 0 }, connect() {} }; }
-    createDynamicsCompressor() { return { connect() {} }; }
+    createDynamicsCompressor() { return { threshold: { value: 0 },
+      ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 },
+      knee: { value: 0 }, connect() {} }; }
     resume() {}
   },
 };
@@ -164,7 +166,12 @@ check("IntroScene rimossa dal menu", !("IntroScene" in menu));
   check("Versus Training: Training Room automatica, niente noStage",
     !versus.noStage && versus.registry.get("stageIdx") === 3);
   versus.goFight();
-  check("Versus Training skip -> Fight", versus.started === "Fight");
+  check("Versus Training skip bloccato finche asset/minimo non pronti",
+    versus.started !== "Fight");
+  versus.fightAssetsReady = true;
+  versus.versusStartedAt = Date.now() - 3000;
+  versus.goFight();
+  check("Versus Training skip a gate aperto -> Fight", versus.started === "Fight");
   const fight = new fightMod.FightScene();
   fight.create();
   check("Fight Training: match su Training Room",
@@ -191,7 +198,11 @@ check("data condivisa: 4 stage reali, tutti sbloccati",
   check("Versus registra timer 2600ms", versus.timers.some(t => t.ms === 2600));
   check("Versus ha watchdog reale", !!versus.versusWatchdog);
   versus.timers.find(t => t.ms === 2600).f();
-  check("timer Versus avvia Fight", versus.started === "Fight" && versus.leaving);
+  check("timer Versus aspetta asset Fight in background", versus.started !== "Fight");
+  versus.fightAssetsReady = true;
+  versus.versusStartedAt = Date.now() - 3000;
+  versus.timers.find(t => t.ms === 2600).f();
+  check("timer Versus avvia Fight a gate aperto", versus.started === "Fight" && versus.leaving);
   versus.update(); // dopo leaving: nessun errore, nessuna doppia partenza
   check("update Versus dopo leaving è sicuro", versus.started === "Fight");
 }
@@ -205,8 +216,10 @@ check("data condivisa: 4 stage reali, tutti sbloccati",
   failAnnVs = false;
   check("eccezione asset VS: timer già armato", versus.timers.some(t => t.ms === 2600));
   check("eccezione asset VS: goFight già definito", typeof versus.goFight === "function");
+  versus.fightAssetsReady = true;
+  versus.versusStartedAt = Date.now() - 3000;
   versus.goFight();
-  check("eccezione asset VS: skip avvia Fight comunque", versus.started === "Fight");
+  check("eccezione asset VS: skip avvia Fight comunque a gate aperto", versus.started === "Fight");
 }
 
 // 3) Fight normale: create completa, video agganciato differito, update ok.
@@ -267,6 +280,43 @@ check("data condivisa: 4 stage reali, tutti sbloccati",
     !!fight.stageVideo && fight.stageVideo.style.opacity === "1");
   fight.update(0, 16);
   check("senza rVFC: update Fight OK", !!fight.match);
+}
+
+/* Pressed tra scene: generazione + TTL, held intatti. */
+{
+  const input = await import("../src/input.js?v=2.3.0");
+  input.installKeyboard();
+  const keydown = windowHandlers.keydown, keyup = windowHandlers.keyup;
+  check("installKeyboard registra keydown/keyup", !!keydown && !!keyup);
+  keydown({ code: "Enter", repeat: false, preventDefault() {} });
+  keydown({ code: "KeyF", repeat: false, preventDefault() {} });
+  check("pressed immediato visibile (wasPressed + humanInput)",
+    input.wasPressed("Enter") && input.humanInput(input.P1).punchP);
+  input.clearPressed(); // come a cambio scena (main.js) / fine update
+  check("clearPressed: pressed di generazione vecchia non attraversano",
+    !input.wasPressed("Enter") && !input.humanInput(input.P1).punchP);
+  check("clearPressed non tocca i tasti tenuti (held)",
+    input.humanInput(input.P1).punch === true);
+  keyup({ code: "Enter" }); keyup({ code: "KeyF" });
+  // TTL: pressed stantio (transizione/preload lunghi) ignorato.
+  const realNow = performance.now.bind(performance);
+  let fakeNow = realNow();
+  performance.now = () => fakeNow;
+  keydown({ code: "Space", repeat: false, preventDefault() {} });
+  const fresh = input.wasPressed("Space");
+  fakeNow += input.PRESSED_TTL_MS + 50;
+  const stale = input.wasPressed("Space");
+  performance.now = realNow;
+  check("pressed fresco valido, oltre TTL ignorato", fresh && !stale);
+  keyup({ code: "Space" }); input.clearPressed();
+  // Flag touch P pendenti puliti da clearPressed, held touch intatto.
+  input.touchState.KeyF = true; input.touchState.KeyFP = true;
+  const touchP = input.humanInput(input.P1).punchP;
+  input.clearPressed();
+  check("clearPressed pulisce touch P, held touch resta",
+    touchP && !input.humanInput(input.P1).punchP &&
+    input.humanInput(input.P1).punch === true);
+  input.touchState.KeyF = false;
 }
 
 console.log(`\n${n} TEST TRANSIZIONE SUPERATI`);

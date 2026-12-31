@@ -1,7 +1,7 @@
 // v2: pulizia stage, solo i 4 reali con video-loop.
 import assert from "node:assert";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
+import { STAGES, CHARS, isStageUnlocked, isStageHidden, visibleStageIndexes,
   unlockedStageIndexes, hasPlayableStage,
   resolveStageIdx, randomUnlockedStageIdx,
   trainingStageIdx, stageIdxForMode } from "../src/data.js";
@@ -36,9 +36,17 @@ check("Odaiba - Diver City: video/poster crowd, stage alzato piedi sul selciato"
   STAGES[2].name === "Odaiba - Diver City" &&
   STAGES[2].file === "assets/stages/odaiba-crowd-poster.jpg" &&
   STAGES[2].video === "assets/stages/odaiba-crowd-loop.mp4" &&
-  STAGES[2].groundY === 612 && STAGES[2].stageY === -58 &&
+  STAGES[2].groundY === 648 && STAGES[2].stageY === -58 &&
   STAGES[2].stageZoom === 1.06 &&
-  STAGES[1].groundY === 612 && STAGES[1].stageY === -38 && [STAGES[0], STAGES[3]].every(st => st.groundY === 612 && !st.stageY));
+  STAGES[1].groundY === 596 && STAGES[1].stageY === -38 &&
+  STAGES[0].groundY === 612 && !STAGES[0].stageY &&
+  STAGES[3].groundY === 620 && !STAGES[3].stageY);
+check("groundY per stage Akihabara 612 / Sensoji 596 / Odaiba 648 / Training 620, fg ancorato",
+  STAGES.map(st => st.groundY).join() === "612,596,648,620" &&
+  read("src/scenes/FightScene.js").includes("(st.stageY ?? 0) + this.groundOffset"));
+check("scala Momo 0.98 e Ciel 0.96",
+  CHARS.find(c => c.id === "momo").scale === 0.98 &&
+  CHARS.find(c => c.id === "ciel").scale === 0.96);
 check("Training Room: video/poster, indice 3",
   STAGES[3].name === "Training Room" && trainingStageIdx() === 3 &&
   STAGES[3].file === "assets/stages/training-room-poster.jpg" &&

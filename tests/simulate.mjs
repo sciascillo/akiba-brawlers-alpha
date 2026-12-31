@@ -205,8 +205,8 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   check("super CPU/P2 avvia fascia nome", m.startAttack(m.fighters[1], "super"));
   check("fascia speciale+super senza cut-in occhi",
     JSON.stringify(banners) === JSON.stringify([[0, false], [1, true]]));
-  check("super mantiene flash/rallentamento/nome floater",
-    m.flash >= .5 && m.slow >= .35 && floaters.some(a => String(a[2]).includes("IMPATTO DELLA COLONIA")));
+  check("super mantiene flash/rallentamento, niente floater nome duplicato",
+    m.flash >= .5 && m.slow >= .35 && !floaters.some(a => String(a[2]).includes("IMPATTO DELLA COLONIA")));
 }
 // Allenamento: avversario fermo, niente KO, vita ricarica a zero,
 // ultra sempre 100% (anche dopo speciale/ultra).

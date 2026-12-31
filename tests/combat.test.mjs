@@ -1,6 +1,9 @@
 import assert from "node:assert";
-import { chainNext, comboScale, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../src/combat.js";
-import { GROUND, PROJ_DAMAGE } from "../src/data.js";
+import { chainNext, comboScale, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy,
+  MELEE_RANGE_TRIM, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY } from "../src/combat.js";
+import { GROUND, PROJ_DAMAGE, ATK } from "../src/data.js";
+import { readFileSync } from "node:fs";
+const match = readFileSync(new URL("../src/game/match.js", import.meta.url), "utf8");
 
 let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
@@ -33,5 +36,26 @@ check("stordimento decade", diz.dmgWindow === 34 && !shouldDizzy(diz, 5));
 check("super sciascillo ~32 non 60", PROJ_DAMAGE.sciascillo.super === 32);
 check("super bilanciate", Object.values(PROJ_DAMAGE).every(d => d.super >= 8 && d.super <= 32));
 check("Momo speciale 1 colpo, super 2", PROJ_DAMAGE.momo.special === 12 && PROJ_DAMAGE.momo.super === 26);
+
+check("range effettiva melee = nominale -30px", MELEE_RANGE_TRIM === 30 &&
+  effectiveRange(ATK.punch) === ATK.punch.range - 30 &&
+  effectiveRange(ATK.kick) === ATK.kick.range - 30 && effectiveRange(null) === 0);
+check("scintille sul bordo difensore (def.x - facing*40)",
+  meleeHitX({ facing: 1 }, { x: 700 }) === 660 &&
+  meleeHitX({ facing: -1 }, { x: 500 }) === 540 &&
+  match.includes("meleeHitX(f, opp)") && match.includes("effectiveRange(a)"));
+check("decadimenti pushback/advance corti anti-pattinamento",
+  PUSHBACK_DECAY < .0001 && ADVANCE_DECAY < .02 &&
+  match.includes("Math.pow(PUSHBACK_DECAY, dt)") &&
+  match.includes("ADVANCE_DECAY : .001"));
+check("walkPhase ancorata alla distanza percorsa",
+  match.includes("f.walkPhase += ((f.x - prevX[i]) * f.facing) / 42"));
+check("niente floater nome mossa/super duplicati della fascia speciale",
+  !/floater[^\n]*(NON INDULGIAMO|RENAULT FT!|COMETA ROSSA|LETTERA MINATORIA|RESTAURO|COLONIA|NOBU!)/.test(match) &&
+  !match.includes("f.c.super.toUpperCase()") &&
+  match.includes('this.fx("specialBanner", f, kind === "super")'));
+check("annunci non sovrapposti: FIGHT a .95s, fase a 1.2s, PERFECT a 1.4s dopo K.O.",
+  match.includes("this.phaseT > .95") && match.includes("this.phaseT > 1.2") &&
+  match.includes("this.phaseT > 1.4"));
 
 console.log(`\n${n} TEST REGOLE SUPERATI`);

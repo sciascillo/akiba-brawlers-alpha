@@ -105,4 +105,66 @@ const input = read("src/input.js");
 check("keydown repeat ignorato (niente audio/pressed ripetuti)",
   input.includes("if (e.repeat) return;"));
 
+/* Livelli/limiter/ducking: comportamento vero con Audio finto. */
+{
+  const fakeAudios = [];
+  globalThis.Audio = class {
+    constructor(src) { this.src = src || ""; this.paused = true;
+      this.volume = 0; this.dataset = {}; this.ended = false;
+      fakeAudios.push(this); }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+    load() {} removeAttribute(k) { if (k === "src") this.src = ""; }
+  };
+  const audioMod = await import("../src/audio.js?v=2.3.0");
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  check("livelli: master .35, voce .75, ducking BGM .06",
+    audioMod.MASTER_VOLUME === .35 && audioMod.VOICE_VOLUME === .75 &&
+    audioMod.BGM_DUCK_VOLUME === .06);
+  check("limiter: threshold -12dB, ratio 12, attack .003, release .25",
+    audioMod.LIMITER.threshold === -12 && audioMod.LIMITER.ratio === 12 &&
+    audioMod.LIMITER.attack === .003 && audioMod.LIMITER.release === .25);
+  audioMod.playTrack("assets/musica.mp3");
+  const deck = fakeAudios[1]; // deck attivo dopo il primo playTrack
+  audioMod.voice("fight");
+  await sleep(220); // ritardo voce 140ms + avvio
+  const voiceEl = fakeAudios[2];
+  check("voce annunciatore a volume .75 in riproduzione",
+    voiceEl.volume === .75 && !voiceEl.paused &&
+    audioMod.audioState.voice === "fight");
+  check("ducking: BGM abbassata durante la voce",
+    deck.volume <= audioMod.BGM_DUCK_VOLUME && deck.volume > 0);
+  voiceEl.onended();
+  check("fine voce: BGM ripristinata a .16",
+    deck.volume === .16 && audioMod.audioState.voice === null);
+  audioMod.voice("ko");
+  await sleep(220);
+  check("ducking di nuovo sulla voce successiva",
+    deck.volume === audioMod.BGM_DUCK_VOLUME);
+  audioMod.stopVoices();
+  check("stopVoices ripristina la BGM", deck.volume === .16);
+  // Limiter/master applicati davvero in audioInit.
+  let comp = null, masterGain = null;
+  globalThis.window = { AudioContext: class {
+    constructor() { this.state = "running"; this.destination = {}; }
+    createGain() { masterGain = { gain: { value: 0 }, connect() {} }; return masterGain; }
+    createDynamicsCompressor() {
+      comp = { threshold: {}, ratio: {}, attack: {}, release: {}, knee: {}, connect() {} };
+      return comp;
+    }
+    resume() {}
+  } };
+  globalThis.fetch = () => Promise.reject(new Error("niente rete nel test"));
+  audioMod.audioInit();
+  check("audioInit: master .35 e limiter impostato sul compressore",
+    masterGain.gain.value === .35 && comp.threshold.value === -12 &&
+    comp.ratio.value === 12 && comp.attack.value === .003 &&
+    comp.release.value === .25 && comp.knee.value === 0);
+  audioMod.toggleMute();
+  const mutedGain = masterGain.gain.value;
+  audioMod.toggleMute();
+  check("muto azzera il master, riattivazione torna a .35",
+    mutedGain === 0 && masterGain.gain.value === .35);
+}
+
 console.log(`\n${n} TEST PERSONAGGI/AUDIO SUPERATI`);

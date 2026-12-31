@@ -4,7 +4,8 @@ import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
 import { queueBootAssets, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueFightAssets, queueMatchEndAssets,
-  beginSceneLoad, LOAD_WATCHDOG_MS, BOOT_DEADLINE_MS } from "../src/loader.js";
+  beginSceneLoad, showLoading, updateLoading, hideLoading,
+  LOAD_WATCHDOG_MS, BOOT_DEADLINE_MS } from "../src/loader.js";
 
 const root = new URL("../", import.meta.url);
 const read = p => readFileSync(new URL(p, root), "utf8");
@@ -211,6 +212,26 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     read("src/scenes/BootScene.js").includes('this.leaveBoot("Start")'));
   check("timeout per file e parallelismo moderato",
     main.includes("timeout: 8000") && main.includes("maxParallelDownloads: 6"));
+  check("attesa font breve 800ms, niente race da 2,5s",
+    main.includes("setTimeout(r, 800)") && !main.includes("2500"));
+  check("barra indeterminata animata finché non c'è progresso reale",
+    index.includes('id="aba-loading-bar" class="aba-indeterminate"') &&
+    index.includes("@keyframes aba-indeterminate") &&
+    index.includes("#aba-loading-bar.aba-indeterminate") &&
+    loader.includes('classList?.add("aba-indeterminate")') &&
+    loader.includes('classList?.remove("aba-indeterminate")'));
+  check("pulsante MENU: evento aba-menu unico, niente KeyQ sintetico",
+    index.includes('window.dispatchEvent(new CustomEvent("aba-menu"))') &&
+    !index.includes('press("KeyQ")'));
+  check("pulsanti DOM: blur dopo click, niente riattivazione Invio/Spazio",
+    index.includes('querySelectorAll("#bar button, #aba-loading-retry")') &&
+    index.includes("e.currentTarget.blur()"));
+  check("fullscreen unificato via scale.toggleFullscreen, fallback solo senza gioco",
+    main.includes("window.__ABA_GAME__ = game") &&
+    index.includes("window.__ABA_GAME__") &&
+    index.indexOf("game.scale.toggleFullscreen()") <
+      index.indexOf("w.requestFullscreen") &&
+    index.includes("} else {"));
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
@@ -227,6 +248,37 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     read("README.md").includes("assets/menu/social-preview-alpha.png") &&
     !read("src/scenes/BootScene.js").includes("AKIBA BRAWLERS ALPHA") &&
     !read("src/scenes/MenuScenes.js").includes('"ALPHA"'));
+}
+
+/* updateLoading: indeterminata a 0, percentuale vera col progresso. */
+{
+  const classes = new Set(["aba-indeterminate"]);
+  const els = {
+    "aba-loading": { style: {}, dataset: {} },
+    "aba-loading-bar": { style: {}, classList: {
+      add: c => classes.add(c), remove: c => classes.delete(c) } },
+    "aba-loading-pct": { textContent: "…" },
+    "aba-loading-status": { textContent: "" },
+    "aba-loading-retry": { style: {} },
+  };
+  globalThis.document = { getElementById: id => els[id] || null };
+  updateLoading(0, "Avvio…");
+  check("progresso 0: barra indeterminata, niente 0% fermo",
+    classes.has("aba-indeterminate") && els["aba-loading-pct"].textContent === "…");
+  updateLoading(.5, "Metà…");
+  check("progresso reale: indeterminata via, barra/percentuale vere",
+    !classes.has("aba-indeterminate") &&
+    els["aba-loading-bar"].style.width === "50%" &&
+    els["aba-loading-pct"].textContent === "50%");
+  showLoading("Nuova schermata…", 0);
+  check("nuovo caricamento: torna indeterminata finché non progredisce",
+    classes.has("aba-indeterminate") && els["aba-loading"].style.display === "flex");
+  hideLoading();
+  check("hideLoading: 100% e overlay nascosto",
+    !classes.has("aba-indeterminate") &&
+    els["aba-loading-bar"].style.width === "100%" &&
+    els["aba-loading"].style.display === "none");
+  delete globalThis.document;
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

@@ -43,4 +43,22 @@ check("niente treno/TV/glow Akihabara disegnati a codice (video-sfondo)", !fight
 check("Akihabara usa video-sfondo 3D in loop", fight.includes("st.video") && fight.includes("pendingStageVideo") && fight.includes("vid.loop = true") && fight.includes("playStageVideo"));
 check("niente maid/NPC a codice (sono nel video-loop)", !fight.includes("bowAmount") && !fight.includes("makeMaid"));
 check("fallback poster sotto il video", fight.includes("this.stageVideo = null") && fight.includes("destroyStageVideo"));
+check("glow permanente tenue alpha base .12 color accent",
+  fight.includes("charging ? .26 : .12") && fight.includes("f.flash > 0 ? 0xffffff : f.c.accent"));
+check("velo HUD alpha ridotta e depth sotto i lottatori",
+  fight.includes("const veil = this.add.graphics().setDepth(15)") &&
+  fight.includes("veil.fillStyle(0x05050f,.25)") && !fight.includes(".42).fillRect(0,0,W,164)"));
+check("fascia speciale piu' sottile/alta/semitrasparente",
+  fight.includes("bg.fillStyle(0x0a0a10, .72).fillRect(-40, 392, W + 80, 48)"));
+check("tempi annunci: ROUND/FINAL 600ms, PERFECT 800ms, fade 250ms",
+  (fight.match(/txt==="PERFECT"\?800:1050/g) || []).length === 2 &&
+  fight.includes('txt.startsWith("ROUND")||txt==="FINAL ROUND"?600'));
+check("create Fight: tween ripresi, via video menu DOM, fondo camera opaco",
+  fight.includes("this.tweens.resumeAll();") &&
+  fight.includes('document.querySelectorAll(".v2-menu-video")') &&
+  fight.includes("this.cameras.main.setBackgroundColor(0x0d0d14)"));
+check("Escape pausa in Fight e menu in pausa, evento aba-menu con cleanup",
+  fight.includes('wasPressed("Escape")') && fight.includes("this.goTitleFromFight()") &&
+  fight.includes('window.addEventListener("aba-menu", this.onAbaMenu)') &&
+  fight.includes('window.removeEventListener("aba-menu", this.onAbaMenu)'));
 console.log(`\n${n} TEST GRAFICA SUPERATI`);
