@@ -60,6 +60,9 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("Select ritratti tutti inclusi bloccati visibili",
     keys(s).filter(k => k.startsWith("portrait-")).length === 6);
   check("Select niente sheet personaggi bloccati", !keys(s).some(k => k.startsWith("sheet-")));
+  check("Select miniature nuove thumb tutti e 6",
+    keys(s).filter(k => k.startsWith("thumb-")).length === 6 &&
+    s.queued.some(([k, u]) => k === "thumb-sciascillo" && u.startsWith("assets/thumbs/sciascillo.png")));
   check("Select hero tutti e 6 inclusi bloccati scuri",
     keys(s).filter(k => k.startsWith("hero-")).length === 6);
 }
@@ -235,13 +238,13 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 2.3.0 ovunque",
-    JSON.parse(read("package.json")).version === "2.3.0" &&
+  check("versione 2.3.4 ovunque",
+    JSON.parse(read("package.json")).version === "2.3.4" &&
     index.includes("v2") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=2.3.0") &&
-    index.includes("src/main.js?v=2.3.0"));
+    index.includes("lib/phaser.min.js?v=2.3.4") &&
+    index.includes("src/main.js?v=2.3.4"));
   check("nome Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers Alpha — v2.3.3</title>") && index.includes('id="version">v2.3.3') &&
+    index.includes("<title>Akiba Brawlers Alpha — v2.3.4</title>") && index.includes('id="version">v2.3.4') &&
     index.includes("assets/menu/logo-alpha.png") &&
     index.includes("assets/menu/social-preview-alpha.png") &&
     read("README.md").includes("assets/menu/logo-alpha.png") &&
