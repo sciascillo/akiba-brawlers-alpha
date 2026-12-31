@@ -30,6 +30,22 @@ export class FightScene extends Phaser.Scene {
   }
 
   create() {
+    // Tween mai ereditati in pausa da menu/pausa precedente; via i
+    // video DOM del menu rimasti dietro il canvas; fondo camera opaco
+    // di default (buildStage lo rende trasparente solo con video stage).
+    this.tweens.resumeAll();
+    this.leavingFight = false;
+    this.paused = false;
+    try { document.querySelectorAll(".v2-menu-video").forEach(el => el.remove()); } catch (e) {}
+    this.cameras.main.setBackgroundColor(0x0d0d14);
+    if (!this.onAbaMenu) {
+      this.onAbaMenu = () => this.goTitleFromFight();
+      window.addEventListener("aba-menu", this.onAbaMenu);
+      this.events.once("shutdown", () => {
+        window.removeEventListener("aba-menu", this.onAbaMenu);
+        this.onAbaMenu = null;
+      });
+    }
     hideLoading();
     ensureGeneratedTextures(this);
     this.mode = this.registry.get("mode");
@@ -94,7 +110,6 @@ export class FightScene extends Phaser.Scene {
         specialBanner: (f, isSuper) => this.showSpecialBanner(f, isSuper),
         clearSpecialBanner: () => this.clearSpecialBanner(),
         announce: txt => this.announce(txt),
-        counter: side => this.showCounter(side),
         projectileSpawn: (p, f) => this.spawnProjectileView(p, f),
         projectileDestroy: p => { if (p.sprite) { p.sprite.destroy(); p.sprite = null; } if (p.shadowSprite) { p.shadowSprite.destroy(); p.shadowSprite = null; } },
         clearProjectiles: () => this.projLayer.removeAll(true),
@@ -161,7 +176,7 @@ export class FightScene extends Phaser.Scene {
     this.stageBaseX = img.x; this.parallaxX = 0;
     this.groundOffset = (st.groundY ?? GROUND) - GROUND;
     this.stageFg = this.textures.exists("stage-fg-" + st.id)
-      ? this.add.image(-32, st.stageY ?? 0, "stage-fg-" + st.id).setOrigin(0, 0).setDepth(35).setAlpha(.9)
+      ? this.add.image(-32, (st.stageY ?? 0) + this.groundOffset, "stage-fg-" + st.id).setOrigin(0, 0).setDepth(35).setAlpha(.9)
       : null;
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
@@ -201,7 +216,7 @@ export class FightScene extends Phaser.Scene {
       this.textures.get(texKey).has("idle_0");
     const glow = this.add.image(0, 0, hasSheet ? texKey : "dot",
       hasSheet ? "idle_0" : undefined)
-      .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false);
+      .setBlendMode(Phaser.BlendModes.ADD).setAlpha(.12).setVisible(true);
     const sprite = this.add.image(0, 0, hasSheet ? texKey : "dot",
       hasSheet ? "idle_0" : undefined);
     const shield = this.add.graphics();
@@ -319,7 +334,9 @@ export class FightScene extends Phaser.Scene {
     // leggermente più grande: mai doppia sprite identica che lava i colori.
     view.glow.setTint(f.flash > 0 ? 0xffffff : f.c.accent);
     view.glow.setScale(view.sprite.scaleX * 1.07, view.sprite.scaleY * 1.05);
-    const glowTarget = f.flash > 0 ? .65 : charging ? .26 : 0;
+    // Glow permanente tenue color accent dietro il lottatore; flash e
+    // carica lo alzano, mai spento del tutto a riposo.
+    const glowTarget = f.flash > 0 ? .65 : charging ? .26 : .12;
     // Alpha monotona verso il target + visibilita' con isteresi: il glow
     // ADD non poppa/oscilla quando i lottatori sono vicini.
     view.glow.alpha += (glowTarget - view.glow.alpha) * Math.min(1, dt * 14);
@@ -459,11 +476,11 @@ export class FightScene extends Phaser.Scene {
     // una fascia sottile col nome della mossa, senza coprire l'azione.
     const banner = this.add.container(0, 0).setDepth(60);
     const bg = this.add.graphics();
-    bg.fillStyle(0x0a0a10, .88).fillRect(-40, 440, W + 80, 64);
-    bg.fillStyle(0xe1061b, 1).fillRect(-40, 440, W + 80, 5).fillRect(-40, 499, W + 80, 5);
-    const label = this.add.text(W/2, 472,
+    bg.fillStyle(0x0a0a10, .72).fillRect(-40, 392, W + 80, 48);
+    bg.fillStyle(0xe1061b, .9).fillRect(-40, 392, W + 80, 4).fillRect(-40, 436, W + 80, 4);
+    const label = this.add.text(W/2, 416,
       `${f.c.name.toUpperCase()} — ${(isSuper ? f.c.super : f.c.special).toUpperCase()}`,
-      { fontFamily: FONT, fontSize: "32px", fontStyle: "italic", color: "#ffffff",
+      { fontFamily: FONT, fontSize: "30px", color: "#ffffff",
         stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
     banner.add([bg, label]);
     const dir = f.side === 0 ? 1 : -1;
@@ -598,9 +615,9 @@ export class FightScene extends Phaser.Scene {
     return img;
   }
   buildHud() {
-    const veil = this.add.graphics().setDepth(54);
-    veil.fillStyle(0x05050f,.42).fillRect(0,0,W,164);
-    veil.fillStyle(0x05050f,.16).fillRect(0,H-96,W,96);
+    const veil = this.add.graphics().setDepth(15); // sotto i lottatori
+    veil.fillStyle(0x05050f,.25).fillRect(0,0,W,164);
+    veil.fillStyle(0x05050f,.10).fillRect(0,H-96,W,96);
     this.hudStatic = this.add.graphics().setDepth(55);
     this.hud = this.add.graphics().setDepth(57);
     // Elementi suoi puliti e speculari (v2.3, tools/build_hud_v22.py):
@@ -611,8 +628,8 @@ export class FightScene extends Phaser.Scene {
     this.hudImg(W/2, 58, "v2-timer", 126, 136, 56);
     this.hudImg(232, 147, "v2-stun-clean", 230, 23, 55);
     this.hudImg(452, 147, "v2-guard-clean", 230, 23, 55);
-    this.hudImg(W - 232, 147, "v2-stun-clean", 230, 23, 55)?.setFlipX(true);
-    this.hudImg(W - 452, 147, "v2-guard-clean", 230, 23, 55)?.setFlipX(true);
+    this.hudImg(W - 452, 147, "v2-stun-clean", 230, 23, 55)?.setFlipX(true);
+    this.hudImg(W - 232, 147, "v2-guard-clean", 230, 23, 55)?.setFlipX(true);
     this.hudImg(268, 666, "v2-super-clean", 400, 35, 55);
     this.hudImg(W - 268, 666, "v2-super-clean", 400, 35, 55)?.setFlipX(true);
     this.dangerImgs = [0,1].map(i => this.hudImg(i===0?210:W-210, 196, "v2-danger", 220, 84, 58)?.setVisible(false));
@@ -620,7 +637,7 @@ export class FightScene extends Phaser.Scene {
       this.hudImg(i===0?452+k*38:W-452-k*38, 92, "v2-stella", 34, 33, 58)?.setAlpha(.25)));
     this.announceImg = this.add.image(W/2, 300, "v2-fight").setDepth(60).setVisible(false);
     this.comboImgs = [0,1].map(i => {
-      const img = this.hudImg(i===0?188:W-188, 252, "v2-combo-hits-v23", 150, 154, 58);
+      const img = this.hudImg(i===0?198:W-198, 242, "v2-combo-hits-v23", 160, 158, 58);
       if (img) img.setVisible(false); // mai specchiare testo HITS/COUNTER
       return img;
     });
@@ -649,43 +666,41 @@ export class FightScene extends Phaser.Scene {
         img.setMask(maskG.createGeometryMask());
       }
       this.hudImg(cx, cy, i===0?"v2-volto-p1-clean":"v2-volto-p2-clean", 118, 120, 58);
-      const tag=this.hudText(cx,16,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"19px",
+      const tag=this.hudText(cx,18,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"22px",
         color:"#fff",backgroundColor:i===0?"#d90429":"#0077b6",padding:{x:8,y:2},
         stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
       return img;
     });
     this.nameTexts=[0,1].map(i=>{
-      const t=this.hudText(i===0?126:W-126,92,CHARS[this.chosen[i]].name.toUpperCase(),{
-        fontFamily:FONT,fontSize:"24px",fontStyle:"italic",color:"#fff",
+      const t=this.hudText(i===0?126:W-126,94,CHARS[this.chosen[i]].name.toUpperCase(),{
+        fontFamily:FONT,fontSize:"32px",color:"#fff",
         stroke:i===0?"#8f0a18":"#075985",strokeThickness:5})
         .setOrigin(i===0?0:1,.5).setDepth(59);
-      if(t.width>260) t.setScale(260/t.width);
+      if(t.width>310) t.setScale(310/t.width);
       return t;
     });
     this.roundTexts=[0,1].map(i=>[0,1].map(k=>
       this.hudText(i===0?452+k*38:W-452-k*38,92,"★",{fontFamily:FONT,fontSize:"30px",
         color:"#5a6274",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59)));
     for(const i of [0,1]){
-      this.hudText(i===0?232:W-232,126,"STUN",{fontFamily:FONT_UI,fontSize:"17px",fontStyle:"bold",
-        color:"#ffe45c",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
-      this.hudText(i===0?452:W-452,126,"GUARD",{fontFamily:FONT_UI,fontSize:"17px",fontStyle:"bold",
-        color:"#7ee7ff",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
+      this.hudText(i===0?232:W-452,121,"STUN",{fontFamily:FONT_UI,fontSize:"24px",
+        color:"#ffe45c",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59);
+      this.hudText(i===0?452:W-232,121,"GUARD",{fontFamily:FONT_UI,fontSize:"24px",
+        color:"#7ee7ff",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59);
     }
     this.timerText=this.hudText(W/2,60,"60",{fontFamily:FONT,fontSize:"42px",color:"#fff",
       stroke:"#5a2a00",strokeThickness:7}).setOrigin(.5).setDepth(59);
-    this.superLabels=[0,1].map(i=>this.hudText(i===0?92:W-92,622,
-      (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"24px",fontStyle:"italic",
+    this.superLabels=[0,1].map(i=>this.hudText(i===0?92:W-444,622,
+      (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"30px",
       color:i===0?"#ffd7dc":"#c9f1ff",stroke:"#000",strokeThickness:4})
-      .setOrigin(i===0?0:1,.5).setDepth(59));
-    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-438,622,"MAX",{
-      fontFamily:FONT,fontSize:"26px",fontStyle:"italic",color:"#aeb9ca",
-      stroke:"#000",strokeThickness:4}).setOrigin(i===0?1:0,.5).setDepth(59));
-    this.comboTexts=[0,1].map(i=>this.hudText(i===0?72:W-72,232,"",{
-      fontFamily:FONT,fontSize:"52px",fontStyle:"italic",color:"#7ee7ff",
-      stroke:"#5a0a12",strokeThickness:7}).setOrigin(i===0?0:1,.5).setDepth(59));
-    this.counterText=this.hudText(W/2,270,"COUNTER!",{fontFamily:FONT,fontSize:"38px",
-      fontStyle:"italic",color:"#ffb020",stroke:"#5a0a12",strokeThickness:6})
-      .setOrigin(.5).setDepth(60).setVisible(false);
+      .setOrigin(0,.5).setDepth(59));
+    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-92,622,"MAX",{
+      fontFamily:FONT,fontSize:"32px",color:"#aeb9ca",
+      stroke:"#000",strokeThickness:4}).setOrigin(1,.5).setDepth(59));
+    this.comboTexts=[0,1].map(i=>this.hudText(i===0?70:W-70,242,"",{
+      fontFamily:FONT,fontSize:"64px",color:"#7ee7ff",
+      stroke:"#5a0a12",strokeThickness:7}).setOrigin(.5).setDepth(59));
+    // Niente testo COUNTER! a codice: e' gia' nella grafica combo.
     this.announceFx=this.add.graphics().setDepth(59).setVisible(false);
     this.announceText=this.hudText(W/2,300,"",{fontFamily:FONT,fontSize:"104px",
       fontStyle:"italic",color:"#ffb020",stroke:"#5a0a12",strokeThickness:12})
@@ -718,12 +733,14 @@ export class FightScene extends Phaser.Scene {
     this.pauseText=this.add.text(W/2,H/2+42,"PAUSA",{fontFamily:FONT,fontSize:"64px",
       fontStyle:"italic",color:"#fff",stroke:"#8f0a18",strokeThickness:8})
       .setOrigin(.5).setDepth(70).setVisible(false);
-    this.pauseHint=this.add.text(W/2,H/2+104,"P / INVIO: RIPRENDI  •  Q: MENU",{fontFamily:FONT_UI,fontSize:"19px",fontStyle:"bold",color:"#ffe45c",stroke:"#000",strokeThickness:4})
+    this.pauseHint=this.add.text(W/2,H/2+104,"P / INVIO: RIPRENDI  •  Q / ESC: MENU",{fontFamily:FONT_UI,fontSize:"19px",fontStyle:"bold",color:"#ffe45c",stroke:"#000",strokeThickness:4})
       .setOrigin(.5).setDepth(70).setVisible(false);
   }
   segBar(g,x,y,w,h,frac,colors,reverse=false,segments=14){
     const gap=3, sw=(w-gap*(segments-1))/segments;
-    g.fillStyle(0x070b14,.96).fillRect(x-3,y-3,w+6,h+6);
+    // Fondo opaco esattamente sull'area segmentata dell'asset: copre
+    // il riempimento incorporato senza sbordare dalla cornice.
+    g.fillStyle(0x070b14,1).fillRect(x,y,w,h);
     for(let k=0;k<segments;k++){
       const sx=x+k*(sw+gap);
       const pos=reverse?1-(k+.5)/segments:(k+.5)/segments;
@@ -731,14 +748,6 @@ export class FightScene extends Phaser.Scene {
       g.fillStyle(lit?colors[k%colors.length]:0x1c2434,1).fillRect(sx,y,sw,h);
       if(lit){g.fillStyle(0xffffff,.32).fillRect(sx,y,sw,Math.max(3,h*.28));}
     }
-    g.lineStyle(2,0xd7dde8,.75).strokeRect(x-3,y-3,w+6,h+6);
-  }
-  showCounter(side){
-    this.tweens.killTweensOf(this.counterText);
-    this.counterText.setPosition(side===0?190:W-190,262).setVisible(true).setAlpha(1).setScale(1.35);
-    this.tweens.add({targets:this.counterText,scale:1,duration:180,ease:"Back.easeOut"});
-    this.tweens.add({targets:this.counterText,alpha:0,delay:650,duration:280,
-      onComplete:()=>this.counterText.setVisible(false)});
   }
   announce(txt){
     this.tweens.killTweensOf(this.announceText);
@@ -757,8 +766,8 @@ export class FightScene extends Phaser.Scene {
       img.setScale(img.scaleX * 1.35, img.scaleY * 1.35);
       const baseX = img.scaleX / 1.35, baseY = img.scaleY / 1.35;
       this.tweens.add({targets:img,scaleX:baseX,scaleY:baseY,duration:300,ease:"Back.easeOut"});
-      const hold=txt==="FIGHT!"?500:txt.startsWith("ROUND")||txt==="FINAL ROUND"?700:1050;
-      this.tweens.add({targets:img,alpha:0,delay:hold,duration:280,
+      const hold=txt==="FIGHT!"?500:txt.startsWith("ROUND")||txt==="FINAL ROUND"?600:txt==="PERFECT"?800:1050;
+      this.tweens.add({targets:img,alpha:0,delay:hold,duration:250,
         onComplete:()=>img.setVisible(false)});
       return;
     }
@@ -779,8 +788,8 @@ export class FightScene extends Phaser.Scene {
       
     }
     this.tweens.add({targets:this.announceText,scale:1,duration:300,ease:"Back.easeOut"});
-    const hold=txt==="FIGHT!"?500:txt.startsWith("ROUND")||txt==="FINAL ROUND"?700:1050;
-    this.tweens.add({targets:[this.announceText,this.announceFx],alpha:0,delay:hold,duration:280,
+    const hold=txt==="FIGHT!"?500:txt.startsWith("ROUND")||txt==="FINAL ROUND"?600:txt==="PERFECT"?800:1050;
+    this.tweens.add({targets:[this.announceText,this.announceFx],alpha:0,delay:hold,duration:250,
       onComplete:()=>{this.announceText.setVisible(false);this.announceFx.setVisible(false);}});
   }
   drawHud(dt=1/60){
@@ -791,9 +800,9 @@ export class FightScene extends Phaser.Scene {
       f.dhp+=(f.hp-f.dhp)*Math.min(1,dt*5);
       if(Math.abs(f.hp-f.dhp)<.2)f.dhp=f.hp;
       const hpFrac=clamp(f.hp/f.c.maxHp,0,1),ghostFrac=clamp(f.dhp/f.c.maxHp,0,1);
-      const bx=i===0?126:W-126-424,bw=424;
+      const bx=i===0?161:W-161-416,bw=416;
       const low=hpFrac>0&&hpFrac<=.25,pulse=low&&Math.sin(this.match.time*10)>0;
-      this.segBar(g,bx,34,bw,26,ghostFrac,[0xffd23f],i===1,14);
+      this.segBar(g,bx,31,bw,24,ghostFrac,[0xffd23f],i===1,14);
       const hpColors=hpFrac>.25?(i===0?[0xff6a1f,0xff2233,0xffb020]:[0x35e6ff,0x1683ff,0x7ee7ff]):[0xff2233,0xb30d1e];
       // ridisegna solo segmenti vita sopra ghost
       const gap=3,sw=(bw-gap*13)/14;
@@ -801,8 +810,8 @@ export class FightScene extends Phaser.Scene {
         const pos=i===1?1-(k+.5)/14:(k+.5)/14;
         if(pos>hpFrac)continue;
         const sx=bx+k*(sw+gap);
-        g.fillStyle(hpColors[k%hpColors.length],1).fillRect(sx,34,sw,26);
-        g.fillStyle(0xffffff,.34).fillRect(sx,34,sw,7);
+        g.fillStyle(hpColors[k%hpColors.length],1).fillRect(sx,31,sw,24);
+        g.fillStyle(0xffffff,.34).fillRect(sx,31,sw,6);
       }
       this.nameTexts[i].setColor(low?"#ff4657":"#ffffff");
       if (this.dangerImgs?.[i]) this.dangerImgs[i].setVisible(low)
@@ -810,19 +819,19 @@ export class FightScene extends Phaser.Scene {
       // stun/guard
       const stunFrac=clamp((f.dmgWindow||0)/42,0,1);
       const guardFrac=f.blocking||f.blockT>0?1:clamp((f.blockStunT||0)/.28,0,1);
-      this.segBar(g,i===0?151:W-151-162,140,162,14,stunFrac,[0xffd21f,0xffb020],i===1,8);
-      this.segBar(g,i===0?354:W-354-196,140,196,14,guardFrac,[0x35e6ff,0x1683ff],i===1,8);
+      this.segBar(g,i===0?131:W-554,139,202,16,stunFrac,[0xffd21f,0xffb020],i===1,6);
+      this.segBar(g,i===0?351:W-334,139,202,16,guardFrac,[0x35e6ff,0x1683ff],i===1,6);
       // super segmentata + MAX
       const enFrac=clamp(f.energy/100,0,1),full=enFrac>=1;
-      const sx=i===0?118:W-118-300;
-      this.segBar(g,sx,653,300,26,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,4);
+      const sx=i===0?91:W-91-354;
+      this.segBar(g,sx,654,354,24,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,7);
       this.superLabels[i].setText((i===0?"P1":"P2")+" SUPER").setColor(full?"#ffb020":(i===0?"#ffb3ba":"#9fdcff"));
       this.superMaxTexts[i].setColor(full?"#ffd21f":"#aeb9ca").setScale(full?1+.06*Math.sin(this.match.time*8):1);
       if(full&&!this.superFull[i])this.tweens.add({targets:this.superMaxTexts[i],scale:1.35,duration:150,yoyo:true,ease:"Back.easeOut"});
       this.superFull[i]=full;
       const combo=this.match.combo[i];
       this.comboTexts[i].setText(combo>=2?String(combo):"")
-        .setPosition(i===0?72:W-72, 232).setFontSize(64);
+        .setPosition(i===0?70:W-70, 242);
       if (this.comboImgs?.[i]) this.comboImgs[i].setVisible(combo>=2);
       if(combo>this.prevCombo[i]&&combo>=2){
         this.tweens.killTweensOf(this.comboTexts[i]);this.comboTexts[i].setScale(1.22);
@@ -1022,6 +1031,15 @@ export class FightScene extends Phaser.Scene {
     try { vid.removeAttribute?.("src"); vid.load?.(); } catch (e) {}
     try { vid.remove?.(); } catch (e) { console.warn("[ABA] remove video:", e); }
   }
+  goTitleFromFight() {
+    if (this.leavingFight) return;
+    this.leavingFight = true;
+    clearPressed();
+    this.paused = false;
+    try { this.tweens.resumeAll(); } catch (e) {}
+    stopVoices(); resumeBgm(); this.destroyStageVideo();
+    this.scene.start("Title");
+  }
   setPaused(on) {
     this.paused = on;
     this.pauseText.setVisible(on); this.pauseDim.setVisible(on); this.pausePanel?.setVisible(on); this.pauseLogo?.setVisible(on); this.pauseHint?.setVisible(on);
@@ -1072,9 +1090,14 @@ export class FightScene extends Phaser.Scene {
     pollPads();
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
     if (wasPressed("KeyF") && this.match.phase === "matchEnd") this.scale.toggleFullscreen();
-    if (wasPressed("KeyQ")) { clearPressed(); stopVoices(); resumeBgm(); this.destroyStageVideo(); this.scene.start("Title"); return; }
+    if (wasPressed("KeyQ")) { this.goTitleFromFight(); return; }
+    if (wasPressed("Escape")) {
+      if (this.paused) { this.goTitleFromFight(); return; }
+      if (this.match.phase !== "matchEnd") this.setPaused(true);
+    }
     if (this.mode === "training" && wasPressed("KeyB")) this.showHitbox = !this.showHitbox;
     if (wasPressed("KeyP") && this.match.phase !== "matchEnd") this.setPaused(!this.paused);
+    if (this.paused && wasPressed("Enter")) this.setPaused(false);
     if (this.paused) {
       for (const k in touchState) if (k.endsWith("P")) touchState[k] = false;
       clearPressed(); return;
