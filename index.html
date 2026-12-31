@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Akiba Brawlers Alpha — v2.3</title>
 <link rel="icon" href="assets/favicon.png?v=alpha">
+<link rel="preload" href="assets/fonts/AkibaBrawlers-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="Akiba Brawlers Alpha: picchiaduro 2D giocabile nel browser.">
 <meta property="og:title" content="Akiba Brawlers Alpha">
 <meta property="og:description" content="Picchiaduro 2D giocabile nel browser: 6 lottatori, 4 stage di Tokyo.">
@@ -20,17 +21,14 @@
 <meta name="twitter:image" content="https://sciascillo.github.io/akiba-brawlers-alpha-v23/assets/menu/social-preview-alpha.png">
 <style>
 @font-face{font-family:AkibaBrawlers;src:url(assets/fonts/AkibaBrawlers-Regular.woff2) format("woff2"),url(assets/fonts/AkibaBrawlers-Regular.ttf) format("truetype");font-display:swap}
-@font-face{font-family:AkibaBrawlers;src:url(assets/fonts/Bangers.ttf) format("truetype");font-display:swap}
-@font-face{font-family:Rajdhani;src:url(assets/fonts/Rajdhani-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
-@font-face{font-family:Rajdhani;src:url(assets/fonts/Rajdhani-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--red:#ff102e;--cyan:#35e6ff;--gold:#ffd21f;--ink:#05050c;--line:rgba(0,216,255,.45)}
 html,body{height:100%}
-body{background:var(--ink);color:#f2f6ff;font-family:Rajdhani,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+body{background:var(--ink);color:#f2f6ff;font-family:AkibaBrawlers,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 header{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:6px 12px 2px}
 header img{height:clamp(54px,13dvh,116px);width:auto;max-width:88vw;object-fit:contain;filter:drop-shadow(0 8px 26px rgba(255,16,46,.55))}
 main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
-#wrap{position:relative;width:min(100%,calc((100dvh - clamp(54px,13dvh,116px) - 74px)*16/9));aspect-ratio:16/9;max-height:100%;border:2px solid rgba(255,255,255,.35);overflow:hidden;background:#0d0d14}
+#wrap{position:relative;width:min(100%,calc((100dvh - clamp(54px,13dvh,116px) - 96px)*16/9));aspect-ratio:16/9;max-height:100%;border:2px solid rgba(255,255,255,.35);overflow:hidden;background:#0d0d14}
 #wrap:fullscreen{width:100%;height:100%;max-height:none;border:0;background:#0d0d14}
 #game{position:relative;width:100%;height:100%;overflow:hidden}
 #game canvas{position:relative;z-index:2;display:block;margin:0 auto;background:transparent;width:100%!important;height:100%!important}
@@ -42,10 +40,11 @@ main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:
 #aba-loading-pct{font-family:AkibaBrawlers,sans-serif;font-size:30px;letter-spacing:2px}
 #aba-loading-status{color:#fff;font-size:20px;text-shadow:0 2px 4px #000;font-weight:700;letter-spacing:1px}
 #aba-loading-retry{display:none;background:#14141c;color:#fff;border:2px solid var(--red);padding:9px 22px;font-family:AkibaBrawlers,sans-serif;font-size:20px;cursor:pointer}
-#bar{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:6px 8px 10px}
+#bar{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:6px 8px 2px}
+#credit{flex:0 0 auto;text-align:center;font-size:13px;letter-spacing:1px;color:#aeb9ca;padding:2px 8px 7px}
 #bar button{background:rgba(5,7,15,.94);color:#fff;border:1px solid var(--line);padding:7px 20px;font-family:AkibaBrawlers,sans-serif;font-size:20px;letter-spacing:1px;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 #bar button:hover{border-color:var(--gold);color:var(--gold)}
-@media(max-width:760px){header{padding:4px 8px 0}header img{height:clamp(44px,11dvh,84px)}main{padding:2px 2px}#wrap{width:min(100%,calc((100dvh - clamp(44px,11dvh,84px) - 104px)*16/9))}#bar{gap:6px;padding:6px 4px 8px}#bar button{flex:1 1 42%;font-size:19px;padding:10px 6px}#btnPlay{flex-basis:100%;background:linear-gradient(135deg,#ff102e,#8f0a18);border-color:#ff8a96;font-size:22px}}
+@media(max-width:760px){header{padding:4px 8px 0}header img{height:clamp(44px,11dvh,84px)}main{padding:2px 2px}#wrap{width:min(100%,calc((100dvh - clamp(44px,11dvh,84px) - 128px)*16/9))}#bar{gap:6px;padding:6px 4px 8px}#bar button{flex:1 1 42%;font-size:19px;padding:10px 6px}#btnPlay{flex-basis:100%;background:linear-gradient(135deg,#ff102e,#8f0a18);border-color:#ff8a96;font-size:22px}}
 </style>
 </head>
 <body>
@@ -71,6 +70,7 @@ main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:
   <button id="btnPause">PAUSA</button>
   <button id="btnMenu">MENU</button>
 </div>
+<div id="credit">Font "Akiba Brawlers" di sciascillo - Francesco Maria Mongelli</div>
 
 <script>
   // Overlay caricamento: logo + percentuale, ricarica dopo 8s.
