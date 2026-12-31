@@ -4,6 +4,16 @@ import { BootScene } from "./scenes/BootScene.js?v=2.3.0";
 import { StartScene, TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=2.3.0";
 import { FightScene } from "./scenes/FightScene.js?v=2.3.0";
 
+// Font "Akiba Brawlers" di sciascillo - Francesco Maria Mongelli:
+// caricalo prima di disegnare i testi canvas, altrimenti Phaser
+// resta col fallback. Timeout breve: mai caricamento infinito.
+try {
+  await Promise.race([
+    document.fonts.load('32px AkibaBrawlers'),
+    new Promise(r => setTimeout(r, 2500)),
+  ]);
+} catch (e) { console.warn("[ABA] font AkibaBrawlers:", e); }
+
 window.__ABA_GAME__ = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
