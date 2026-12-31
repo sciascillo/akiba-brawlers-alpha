@@ -97,7 +97,11 @@ check("menu principale 6 placche concept in colonna centrale",
 check("selezione SFV: hero sx, scheda, card volti, passo avversario",
   menu.includes("cornice-hero-clean") && menu.includes('v2img(this, 900, 252, "scheda-clean", 620, 408') &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
-check("card selezione primo piano volto faceCrop v2",
+check("card selezione miniature nuove thumb con banda nome separata",
+  menu.includes('"thumb-" + c.id') && menu.includes("setDisplaySize(100, 125)") &&
+  menu.includes("fillRect(card.x - 50, card.y + 45, 100, 35)") &&
+  menu.includes("y - 80"));
+check("card selezione primo piano volto faceCrop v2 fallback",
   (read("src/data.js").match(/faceCrop:\{x:/g) || []).length === 6 &&
   loader.includes("c.faceCrop") && menu.includes("c.faceCrop"));
 check("voce scegli-eroe solo step0", menu.includes('if (this.step === 0) voice("scegli-eroe")'));
@@ -138,7 +142,7 @@ check("tag CPU1/CPU2 coerenti hero/card/VS, tag card dentro griglia",
   menu.includes('if (mode === "cpucpu") return step === 0 ? "CPU1" : "CPU2"') &&
   menu.includes("drawSideTag(this, 112, 132") &&
   menu.includes("sideTagLabel(this.registry.get(\"mode\"), side)") &&
-  menu.includes("const tag = this.add.text(x - 24, y - 58"));
+  menu.includes("const tag = this.add.text(x - 24, y - 80"));
 check("nome card due righe, desc menu 24px, footer 20px",
   menu.includes('const cardName = c.name.replace(" ", "\\n")') &&
   menu.includes('fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center"') &&
