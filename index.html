@@ -37,6 +37,12 @@ main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:
 #aba-loading .loading-logo{width:min(520px,86vw);height:auto;filter:drop-shadow(0 14px 44px rgba(255,16,46,.72))}
 #aba-loading .aba-track{width:min(560px,82%);height:22px;border:2px solid var(--cyan);background:#101426;overflow:hidden;transform:skewX(-14deg)}
 #aba-loading-bar{height:100%;width:0%;background:linear-gradient(90deg,#8f0a18,#ff102e,#ffd21f);transition:width .18s ease}
+/* Finché non arriva progresso reale (Phaser/font in avvio): barra
+   indeterminata animata, niente 0% fermo che sembra bloccato.
+   loader.js toglie la classe al primo progress > 0. */
+#aba-loading-bar.aba-indeterminate{width:40%!important;animation:aba-indeterminate 1.1s ease-in-out infinite}
+@keyframes aba-indeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media(prefers-reduced-motion:reduce){#aba-loading-bar.aba-indeterminate{animation-duration:2.4s}}
 #aba-loading-pct{font-family:AkibaBrawlers,sans-serif;font-size:30px;letter-spacing:2px}
 #aba-loading-status{color:#fff;font-size:20px;text-shadow:0 2px 4px #000;font-weight:700;letter-spacing:1px}
 #aba-loading-retry{display:none;background:#14141c;color:#fff;border:2px solid var(--red);padding:9px 22px;font-family:AkibaBrawlers,sans-serif;font-size:20px;cursor:pointer}
@@ -56,8 +62,8 @@ main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:
   <div id="wrap"><div id="game"></div>
     <div id="aba-loading" role="status" aria-live="polite">
       <img class="loading-logo" src="assets/menu/logo-alpha.png" alt="Akiba Brawlers Alpha">
-      <div class="aba-track"><div id="aba-loading-bar"></div></div>
-      <div id="aba-loading-pct">0%</div>
+      <div class="aba-track"><div id="aba-loading-bar" class="aba-indeterminate"></div></div>
+      <div id="aba-loading-pct">…</div>
       <div id="aba-loading-status">Caricamento motore…</div>
       <button id="aba-loading-retry" type="button">RICARICA LA PAGINA</button>
     </div>
@@ -65,10 +71,10 @@ main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:
 </main>
 
 <div id="bar">
-  <button id="btnPlay">GIOCA / SCHERMO INTERO</button>
-  <button id="btnSound">AUDIO: ON</button>
-  <button id="btnPause">PAUSA</button>
-  <button id="btnMenu">MENU</button>
+  <button id="btnPlay" type="button">GIOCA / SCHERMO INTERO</button>
+  <button id="btnSound" type="button">AUDIO: ON</button>
+  <button id="btnPause" type="button">PAUSA</button>
+  <button id="btnMenu" type="button">MENU</button>
 </div>
 <div id="credit">Font "Akiba Brawlers" di sciascillo - Francesco Maria Mongelli</div>
 
@@ -101,16 +107,43 @@ main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:
     window.dispatchEvent(new KeyboardEvent("keydown", { code }));
     setTimeout(() => window.dispatchEvent(new KeyboardEvent("keyup", { code })), 60);
   };
-  document.getElementById("btnSound").onclick = e => { press("KeyM"); e.target.textContent = e.target.textContent.includes("ON") ? "AUDIO: OFF" : "AUDIO: ON"; };
+  document.getElementById("btnSound").onclick = e => { press("KeyM"); e.currentTarget.textContent = e.currentTarget.textContent.includes("ON") ? "AUDIO: OFF" : "AUDIO: ON"; };
   document.getElementById("btnPause").onclick = () => press("KeyP");
-  document.getElementById("btnMenu").onclick = () => press("KeyQ");
+  // MENU: comportamento unico esplicito via evento 'aba-menu'
+  // (ascoltato dalle scene: ritorno al menu senza effetti collaterali).
+  // Niente KeyQ sintetico: in Title cambierebbe difficoltà, in
+  // Fight uscirebbe, altrove non farebbe nulla.
+  document.getElementById("btnMenu").onclick = () =>
+    window.dispatchEvent(new CustomEvent("aba-menu"));
+  // Fullscreen unificato: stesso percorso del gioco
+  // (scale.toggleFullscreen su #wrap); requestFullscreen diretto
+  // solo come fallback se il gioco non è ancora pronto.
   document.getElementById("btnPlay").onclick = async () => {
-    const w = document.getElementById("wrap");
+    const lockLandscape = () => {
+      if (screen.orientation && screen.orientation.lock)
+        screen.orientation.lock("landscape").catch(() => {});
+    };
     try {
-      if (w.requestFullscreen) await w.requestFullscreen();
-      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
+      const game = window.__ABA_GAME__;
+      if (game && game.scale && game.scale.toggleFullscreen) {
+        const onFsChange = () => {
+          document.removeEventListener("fullscreenchange", onFsChange);
+          if (document.fullscreenElement) lockLandscape();
+        };
+        document.addEventListener("fullscreenchange", onFsChange);
+        setTimeout(() => document.removeEventListener("fullscreenchange", onFsChange), 2000);
+        game.scale.toggleFullscreen();
+      } else {
+        const w = document.getElementById("wrap");
+        if (w.requestFullscreen) await w.requestFullscreen();
+        lockLandscape();
+      }
     } catch (e) {}
   };
+  // Dopo il click nessun pulsante DOM resta focalizzato: Invio/Spazio
+  // devono andare al gioco, non riattivare l'ultimo pulsante premuto.
+  document.querySelectorAll("#bar button, #aba-loading-retry")
+    .forEach(b => b.addEventListener("click", e => e.currentTarget.blur()));
 </script>
 </body>
 </html>
