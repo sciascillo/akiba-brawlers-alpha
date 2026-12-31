@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { chainNext, comboScale, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy,
-  MELEE_RANGE_TRIM, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY } from "../src/combat.js";
-import { GROUND, PROJ_DAMAGE, ATK } from "../src/data.js";
+  MELEE_RANGE_TRIM, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY, chipDamage } from "../src/combat.js";
+import { GROUND, PROJ_DAMAGE, ATK, CHARS, DIFFICULTY, specialCost } from "../src/data.js";
 import { readFileSync } from "node:fs";
 const match = readFileSync(new URL("../src/game/match.js", import.meta.url), "utf8");
 
@@ -27,9 +27,9 @@ check("niente quarto colpo", chainNext(F("finisher",3), B("punch")) === null);
 check("scaling 100/85/70/55", comboScale(0)===1 && comboScale(1)===.85 && comboScale(2)===.7 && comboScale(9)===.55);
 check("hitstun pesante > leggero", hurtDuration("finisher") > hurtDuration("punch"));
 check("pushback finisher > pugno", pushback("finisher") > pushback("punch"));
-check("parata perfetta entro finestra", isPerfectParry({blocking:true,backTapAt:10,parryUsed:false},10.12));
+check("parata perfetta entro finestra", isPerfectParry({blocking:true,backTapAt:10,parryUsed:false},10.07));
 check("parata tenuta non è perfetta", !isPerfectParry({blocking:true,backTapAt:10,parryUsed:false},10.6));
-check("parata perfetta una volta sola", !isPerfectParry({blocking:true,backTapAt:10,parryUsed:true},10.1));
+check("parata perfetta una volta sola", !isPerfectParry({blocking:true,backTapAt:10,parryUsed:true},10.05));
 const diz = { hp: 80, dizzyT: 0, dmgWindow: 40 };
 updateDizzyMeter(diz, 1);
 check("stordimento decade", diz.dmgWindow === 34 && !shouldDizzy(diz, 5));
@@ -57,5 +57,23 @@ check("niente floater nome mossa/super duplicati della fascia speciale",
 check("annunci non sovrapposti: FIGHT a .95s, fase a 1.2s, PERFECT a 1.4s dopo K.O.",
   match.includes("this.phaseT > .95") && match.includes("this.phaseT > 1.2") &&
   match.includes("this.phaseT > 1.4"));
+
+check("chip zero sui leggeri, presente su heavy/special/super",
+  chipDamage(6,"punch")===0 && chipDamage(5,"cpunch2")===0 &&
+  chipDamage(10,"kick")>=1 && chipDamage(18,"special")>=2 && chipDamage(1,"lettera")===0);
+check("niente stun da singola super, solo accumulo",
+  !shouldDizzy({hp:80,dmgWindow:30},32) && shouldDizzy({hp:80,dmgWindow:42},5));
+check("bilanciamento: sciascillo 106hp/1.06, Bass 100hp, Ciel 10/18, Enigmimmo super 14",
+  CHARS[0].maxHp===106 && CHARS[0].power===1.06 && CHARS[1].maxHp===100 &&
+  PROJ_DAMAGE.ciel.special===10 && PROJ_DAMAGE.ciel.super===18 &&
+  PROJ_DAMAGE.enigmimmo.super===14);
+check("costo speciale ridotto Enigmimmo/Ciel, aggression IA alzata",
+  specialCost(CHARS[4])===20 && specialCost(CHARS[5])===20 && specialCost(CHARS[0])===25 &&
+  DIFFICULTY.normale.aggression===.7 && DIFFICULTY.facile.aggression===.55);
+check("throw range 165 startup 9f, energia iniziale 10, walkback x.75",
+  ATK.throw.range===165 && Math.round(ATK.throw.from*60)===9 &&
+  match.includes("energy: 10") && match.includes("mv * f.facing < 0 ? .75"));
+check("cpucpu escluso da dmgTaken e dmgDealt (simmetrico)",
+  (match.match(/mode !== "cpucpu"/g)||[]).length>=2);
 
 console.log(`\n${n} TEST REGOLE SUPERATI`);

@@ -241,7 +241,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     index.includes("lib/phaser.min.js?v=2.3.0") &&
     index.includes("src/main.js?v=2.3.0"));
   check("nome Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers Alpha — v2.3</title>") &&
+    index.includes("<title>Akiba Brawlers Alpha — v2.3.2</title>") && index.includes('id="version">v2.3.2') &&
     index.includes("assets/menu/logo-alpha.png") &&
     index.includes("assets/menu/social-preview-alpha.png") &&
     read("README.md").includes("assets/menu/logo-alpha.png") &&

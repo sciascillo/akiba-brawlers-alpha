@@ -167,7 +167,7 @@ check("evento aba-menu ascoltato e rimosso a shutdown",
   menu.includes('window.removeEventListener?.("aba-menu", fn)') &&
   (menu.match(/bindMenuEvent\(this,/g) || []).length >= 4);
 check("MatchEnd: occhi vincitore sopra VINCE",
-  menu.indexOf('"eyes-" + w.id, "end"') < menu.indexOf("VINCE!"));
+  menu.indexOf('"eyes-" + w.id, "end"') < menu.indexOf("matchEndTitle(mode0"));
 
 // --- Smoke runtime scene menu con stub Phaser ---
 const windowHandlers = {};
@@ -222,7 +222,7 @@ class SceneStub {
     };
     this.tweens = { add: () => ({}), killTweensOf() {} };
     this.time = { delayedCall: () => ({}), addEvent: () => ({}) };
-    this.input = { on() {} };
+    this.inputHandlers = {}; this.input = { on: (n, f) => { this.inputHandlers[n] = f; } };
     this.events = { once() {} };
     this.textures = { exists: () => true,
       get: k => ({ key: k, has: () => true,
@@ -398,4 +398,54 @@ check("aba-menu in Versus -> Title, watchdog cancellato",
 const end = new scenes.MatchEndScene(); end.create();
 check("MatchEnd crea menu placche", end.menu.rows.length >= 3);
 
+// Playtest: avversario ignorato = pointerover card nuove sotto mouse
+// fermo al cambio step. Hover valido solo dopo pointermove reale.
+const selOpp = new scenes.SelectScene(); selOpp.init({ step: 1 });
+selOpp.registry.set("mode", "cpu"); selOpp.registry.set("chosen", [3, 3]);
+selOpp.create(); selOpp.cursor = 4; selOpp.refresh();
+selOpp.cards[3].bg.handlers.pointerover();
+check("hover mouse fermo non ruba cursore avversario (niente mirror forzato)",
+  selOpp.cursor === 4);
+selOpp.confirm();
+check("VERSUS CPU Momo vs Enigmimmo scelto con frecce+Invio",
+  selOpp.registry.get("chosen").join() === "3,4" && selOpp.started === "StageSelect");
+const selOpp2 = new scenes.SelectScene(); selOpp2.init({ step: 1 });
+selOpp2.registry.set("mode", "cpucpu"); selOpp2.registry.set("chosen", [1, 1]);
+selOpp2.create(); selOpp2.cursor = 5; selOpp2.refresh();
+selOpp2.cards[1].bg.handlers.pointerover(); selOpp2.confirm();
+check("CPU VS CPU Bass vs Ciel, hover fermo ignorato",
+  selOpp2.registry.get("chosen").join() === "1,5");
+const selHover = new scenes.SelectScene(); selHover.init({ step: 1 });
+selHover.registry.set("chosen", [3, 3]); selHover.create();
+selHover.inputHandlers.pointermove(); selHover.cards[4].bg.handlers.pointerover();
+check("hover dopo movimento reale sposta cursore", selHover.cursor === 4);
+check("Select conferma anche con F", menu.includes('wasPressed("KeyF")'));
+// MatchEnd: lato vincente, non personaggio
+check("matchEndTitle YOU WIN/YOU LOSE/CPU/P2",
+  scenes.matchEndTitle("cpu", 0, "Momo Gunplagirl") === "YOU WIN — MOMO GUNPLAGIRL VINCE!" &&
+  scenes.matchEndTitle("cpu", 1, "Momo Gunplagirl") === "YOU LOSE — MOMO GUNPLAGIRL VINCE!" &&
+  scenes.matchEndTitle("cpucpu", 1, "Bass") === "CPU2 — BASS VINCE!" &&
+  scenes.matchEndTitle("2p", 0, "Bass") === "P1 — BASS VINCE!");
+const endLose = new scenes.MatchEndScene();
+endLose.registry.set("mode", "cpu"); endLose.registry.set("chosen", [3, 3]);
+endLose.registry.set("winner", 1); endLose.create();
+check("MatchEnd mirror perso 0-2: YOU LOSE, hero fit intero",
+  endLose.resultTitle.text.startsWith("YOU LOSE") &&
+  endLose.resultHero.displayHeight <= 300 && endLose.resultHero.displayWidth <= 340);
+const endCpu = new scenes.MatchEndScene();
+endCpu.registry.set("mode", "cpucpu"); endCpu.registry.set("chosen", [1, 5]);
+endCpu.registry.set("winner", 1); endCpu.create();
+check("MatchEnd cpucpu: CPU2 VINCE", endCpu.resultTitle.text === "CPU2 — CIEL VINCE!");
+check("audio: evento aba-audio sincronizza pulsante HTML",
+  read("src/audio.js").includes('CustomEvent("aba-audio"') &&
+  index.includes('addEventListener("aba-audio"') &&
+  !index.includes('textContent.includes("ON")'));
+const fight = read("src/scenes/FightScene.js");
+check("MAX super spento se non pieno, training 1 colpo, floater clamp, tint mirror Momo",
+  fight.includes("setAlpha(full?1:.18)") &&
+  fight.includes('===1?"colpo":"colpi"') &&
+  fight.includes("y = clamp(y, 96, H - 90)") &&
+  fight.includes('mirror && f.c.id === "momo" ? 0x9fd8ff'));
+check("testi menu con padding anti-taglio ultima lettera",
+  (menu.match(/padding: \{ x: 1[04], y: 4 \}/g) || []).length >= 40);
 console.log(`\n${n} TEST MENU SUPERATI`);

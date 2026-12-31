@@ -27,7 +27,7 @@ check("fascia speciale pulisce tween banner e figli",
   fight.includes("for (const child of banner.list) this.tweens.killTweensOf(child)"));
 check("MatchEnd occhi vincitore sopra VINCE",
   menu.includes('"eyes-" + w.id, "end"') &&
-  menu.indexOf('"eyes-" + w.id, "end"') < menu.indexOf("VINCE!"));
+  menu.indexOf('"eyes-" + w.id, "end"') < menu.indexOf("matchEndTitle(mode0"));
 check("niente tint stage", !fight.includes("setTint(st.tint)"));
 check("niente glow/NPC a codice sugli stage video", !fight.includes("this.lights") && !fight.includes("this.maids") && !fight.includes("this.lanterns"));
 check("ombra a terra sempre, ancorata al suolo",

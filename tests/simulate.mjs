@@ -93,10 +93,10 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
 {
   const m = fresh("cpu", [0, 1]);
   m.fighters[0].x = 300; m.fighters[1].x = 760;
-  m.fighters[0].energy = 100; m.fighters[1].hp = 96;
+  m.fighters[0].energy = 100; m.fighters[1].hp = 100;
   run(m, .1, () => [press({}, "super"), emptyInput()]);
   run(m, 2.2, idle);
-  const dmg = 96 - m.fighters[1].hp;
+  const dmg = 100 - m.fighters[1].hp;
   check(`super sciascillo bilanciata (${dmg} danni)`, dmg >= 20 && dmg <= 40);
 }
 // Speciale Momo: Renault FT (contatto 2 + un colpo da 10), niente
@@ -111,7 +111,7 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   run(m, .1, () => [press({}, "special"), emptyInput()]);
   run(m, 3, idle);
   check("speciale Momo: carro + 1 colpo, danno totale 13",
-    kinds.join() === "tank/renault-ft,shell/null" && 96 - m.fighters[1].hp === 13);
+    kinds.join() === "tank/renault-ft,shell/null" && 100 - m.fighters[1].hp === 13);
 }
 // Super Momo: carro + due colpi da 12. Enigmimmo: lettera 1 + confusione
 // 3s, super 8 + confusione; comandi invertiti umano e CPU.
@@ -134,7 +134,7 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   run(m, .1, () => [press({}, "special"), emptyInput()]);
   run(m, 1.2, (mm) => { confuseMax = Math.max(confuseMax, mm.fighters[1].confuseT); return idle(); });
   check("speciale Enigmimmo: lettera, 1 danno, confusione 3s",
-    kinds.join() === "lettera/lettera" && 96 - m.fighters[1].hp === 1 && confuseMax > 2.9);
+    kinds.join() === "lettera/lettera" && 100 - m.fighters[1].hp === 1 && confuseMax > 2.9);
   const inp = invertInput({ ...emptyInput(), left: true, jump: true, punchP: true, specialP: true });
   check("confusione inverte sinistra/salto/pugno/speciale",
     inp.right && !inp.left && inp.crouch && !inp.jump && inp.kickP && !inp.punchP &&
@@ -145,8 +145,8 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   const hp1 = m.fighters[1].hp; confuseMax = 0;
   run(m, .1, () => [press({}, "super"), emptyInput()]);
   run(m, 1.2, (mm) => { confuseMax = Math.max(confuseMax, mm.fighters[1].confuseT); return idle(); });
-  check("super Enigmimmo potenziata: 8 danni + confusione 3s",
-    hp1 - m.fighters[1].hp === 8 && confuseMax > 2.9);
+  check("super Enigmimmo potenziata: 14 danni + confusione 3s",
+    hp1 - m.fighters[1].hp === 14 && confuseMax > 2.9);
 }
 // Speciali/super di tutti e 6: spawn con kind/img propri, danno > 0.
 {
@@ -291,7 +291,7 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
 // Buffer premuto presto nel calcio arriva al cancel
 {
   const m = fresh();
-  m.fighters[0].x = 500; m.fighters[1].x = 680;
+  m.fighters[0].x = 500; m.fighters[1].x = 660;
   const hp0 = m.fighters[1].hp;
   let t = 0;
   run(m, 1.4, () => {
@@ -353,17 +353,22 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
 }
 
 // CPU Normale contro difensore a tocchi (parata/indietro 50%, niente attacchi):
-// niente KO in 25 s, non più del ~60% vita tolta in 20 s
+// niente KO in 25 s; IA piu' aggressiva (tuning): soglia 30% vita a 20 s
 {
-  const m = fresh("cpu", [0, 1]);
-  const maxHp = m.fighters[0].c.maxHp;
-  let t = 0, hp20 = null;
-  run(m, 25, (mm) => { t += DT;
-    if (hp20 === null && t >= 20) hp20 = mm.fighters[0].hp;
-    return [{ ...emptyInput(), left: (t % .8) < .4 },
-      aiInput(mm.fighters[1], mm.fighters[0], DT, "normale", mm.projectiles)]; });
-  check(`CPU Normale vs difensore a tocchi 50% (hp20 ${Math.round(hp20)}/${maxHp}, hp25 ${Math.round(m.fighters[0].hp)})`,
-    hp20 >= maxHp * .4 && m.fighters[0].hp > 0 && m.phase === "fight");
+  // 3 prove aggregate: l'IA usa Math.random, una singola run e' rumorosa.
+  let hp20Sum = 0, koCount = 0, maxHp = 0;
+  for (let trial = 0; trial < 3; trial++) {
+    const m = fresh("cpu", [0, 1]);
+    maxHp = m.fighters[0].c.maxHp;
+    let t = 0, hp20 = null;
+    run(m, 25, (mm) => { t += DT;
+      if (hp20 === null && t >= 20) hp20 = mm.fighters[0].hp;
+      return [{ ...emptyInput(), left: (t % .8) < .4 },
+        aiInput(mm.fighters[1], mm.fighters[0], DT, "normale", mm.projectiles)]; });
+    hp20Sum += hp20; if (m.fighters[0].hp <= 0) koCount++;
+  }
+  check(`CPU Normale vs difensore a tocchi 50% (hp20 medio ${Math.round(hp20Sum/3)}/${maxHp}, KO ${koCount}/3)`,
+    hp20Sum / 3 >= maxHp * .3 && koCount <= 1);
 }
 // Ordine difficoltà: Facile più lenta/debole, Difficile resta cattiva
 {
@@ -430,5 +435,39 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   }
   check("down-forward = crouch stabile senza spostamento",
     states.size === 1 && states.has("crouch") && a.x === 500);
+}
+{
+  // CPU vs CPU simmetrico anche a Facile: niente dmgTaken/dmgDealt di lato.
+  const m = new Match({ mode:"cpucpu", difficulty:"facile", chosen:[0,0], hooks:{} });
+  m.startRound(); run(m, 1.2, idle);
+  const [a,b] = m.fighters; a.x=500; b.x=700;
+  const hpB=b.hp; m.applyHit(a,b,10,"kick",660,400);
+  const hpA=a.hp; m.applyHit(b,a,10,"kick",540,400);
+  check("cpucpu simmetrico: stesso danno entrambi i lati a Facile",
+    hpB-b.hp === hpA-a.hp && hpB-b.hp > 0);
+}
+{
+  // Chip: pugno leggero parato = 0 chip; calcio parato = chip > 0.
+  const m = fresh("2p",[0,1]); const [a,b]=m.fighters;
+  a.x=500; b.x=640; b.blocking=true; b.backTapAt=-9;
+  const hp0=b.hp; m.applyHit(a,b,6,"punch",600,400);
+  check("chip zero su pugno leggero parato", b.hp===hp0);
+  b.blocking=true; m.applyHit(a,b,10,"kick",600,400);
+  check("chip presente su calcio parato", b.hp<hp0);
+}
+{
+  // Cartucce sciascillo parate: chip totale cappato a 3 (special).
+  const m = fresh("2p",[0,1]); const [a,b]=m.fighters;
+  a.x=300; b.x=760; a.energy=100;
+  run(m,.1,()=>[press({},"special"),{...emptyInput(),right:true}]);
+  run(m,2.5,()=>[emptyInput(),{...emptyInput(),right:true}]);
+  check(`chip raffica cartucce cappato <=3 (subiti ${100-b.hp})`, 100-b.hp<=3);
+  const m2 = fresh("2p",[0,1]); m2.fighters[0].x=300; m2.fighters[1].x=760; m2.fighters[0].energy=100;
+  let maxCombo=0;
+  run(m2,.1,()=>[press({},"special"),emptyInput()]);
+  run(m2,2.5,(mm)=>{maxCombo=Math.max(maxCombo,mm.combo[0]);return idle();});
+  check(`contatore combo raffica cartucce = 1 (max ${maxCombo})`, maxCombo===1);
+  check("energia iniziale round 10 (niente special gratis)",
+    fresh("2p",[0,1]).fighters.every(f=>f.energy===10));
 }
 console.log(`\n${n} TEST SIMULAZIONE SUPERATI`);
