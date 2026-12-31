@@ -225,6 +225,9 @@ export function toggleMute() {
   if (master) master.gain.value = audioState.muted ? 0 : MASTER_VOLUME;
   if (audioState.muted) stopVoices(); // niente voci che finiscono da mute
   else if (!gameSuspended && !hiddenSuspended) resumeBgm(); // in pausa resta in pausa
+  // Sincronizza UI esterna (pulsante HTML AUDIO) anche quando il mute
+  // cambia da OPTIONS/tasto M, non solo dal pulsante stesso.
+  try { window.dispatchEvent(new CustomEvent("aba-audio", { detail: { muted: audioState.muted } })); } catch (e) {}
   return audioState.muted;
 }
 
