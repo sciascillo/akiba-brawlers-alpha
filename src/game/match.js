@@ -1,7 +1,7 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=2.3.0";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY } from "../combat.js?v=2.3.0";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx, specialCost, SUPER_COST } from "../data.js?v=2.3.0";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy, chipDamage, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY } from "../combat.js?v=2.3.0";
 import { sfx, voice } from "../audio.js?v=2.3.0";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -21,7 +21,7 @@ export function makeFighter(charIdx, side) {
   return {
     charIdx, c, side, x: side === 0 ? 340 : 940, homeX: side === 0 ? 340 : 940,
     y: GROUND, vx: 0, vy: 0, facing: side === 0 ? 1 : -1,
-    hp: c.maxHp, dhp: c.maxHp, energy: 25, state: "idle",
+    hp: c.maxHp, dhp: c.maxHp, energy: 10, state: "idle",
     attack: null, attackT: 0, hitDone: false, spawned: false, attackHit: false, attackBlocked: false,
     hurtT: 0, blockT: 0, blockStunT: 0, blocking: false, blockPose: false, crouch: false,
     walkPhase: 0, ko: false, winPose: false, tauntT: 0, flash: 0,
@@ -49,7 +49,7 @@ export class Match {
   fx(name, ...args) { if (this.hooks[name]) this.hooks[name](...args); }
 
   startRound() {
-    const energy = this.fighters.map(f => Math.max(25, f.energy));
+    const energy = this.fighters.map(f => Math.max(10, f.energy));
     this.fighters = [makeFighter(this.chosen[0], 0), makeFighter(this.chosen[1], 1)];
     this.fighters[0].energy = energy[0]; this.fighters[1].energy = energy[1];
     if (this.mode === "training") this.fighters.forEach(f => f.energy = 100);
@@ -74,7 +74,7 @@ export class Match {
     return true;
   }
 
-  applyHit(att, def, dmg, kind, hitX, hitY) {
+  applyHit(att, def, dmg, kind, hitX, hitY, opts = {}) {
     const away = def.x >= att.x ? 1 : -1;
     const canBlock = def.y >= GROUND - 1 && !def.attack && def.hurtT <= 0 && !def.ko && kind !== "throw";
     if (canBlock && def.blocking) {
@@ -87,14 +87,20 @@ export class Match {
         this.fx("sparks", hitX, hitY, 0x7cfc98, 26, 620); this.fx("parryFx", hitX, hitY); sfx.parry();
         return false;
       }
+      // Chip: zero sui leggeri, cappato per raffica (cartucce sciascillo).
+      let chip = chipDamage(dmg, kind);
+      if (opts.burst) {
+        chip = Math.max(0, Math.min(chip, opts.burst.cap - opts.burst.chip));
+        opts.burst.chip += chip;
+      }
       def.hp = this.mode === "training"
-        ? Math.max(0, def.hp - Math.max(1, Math.round(dmg * .12)))
-        : Math.max(1, def.hp - Math.max(1, Math.round(dmg * .12))); // il chip non uccide
+        ? Math.max(0, def.hp - chip)
+        : Math.max(1, def.hp - chip); // il chip non uccide
       this.refillTrainingHp(def);
       def.blockT = .2; def.blockStunT = isHeavy(kind) ? .28 : .2;
       att.attackBlocked = true;
       def.vx = away * (isHeavy(kind) ? 330 : 230);
-      def.energy = clamp(def.energy + 5, 0, 100);
+      def.energy = clamp(def.energy + 2.5, 0, 100);
       this.fx("sparks", hitX, hitY, 0xd7dde8, 10, 300);
       this.fx("floater", def.x, def.y - 330, "PARATA", "#d7dde8", 24);
       sfx.block(); this.shake = Math.max(this.shake, 3);
@@ -104,7 +110,7 @@ export class Match {
     if (def.attack && !def.ko) this.fx("counter", att.side);
     const scale = isProjectileKind(kind) ? 1 : comboScale(att.chainHits);
     let real = Math.max(1, Math.round(dmg * att.c.power * scale));
-    if (def.side === 1 && this.mode !== "2p" && this.mode !== "training")
+    if (def.side === 1 && this.mode !== "2p" && this.mode !== "training" && this.mode !== "cpucpu")
       real = Math.max(1, Math.round(real * DIFFICULTY[this.difficulty].dmgTaken));
     if (att.side === 1 && this.mode !== "2p" && this.mode !== "training" && this.mode !== "cpucpu")
       real = Math.max(1, Math.round(real * (DIFFICULTY[this.difficulty].dmgDealt ?? 1)));
@@ -133,9 +139,16 @@ export class Match {
     }
     const proj = isProjectileKind(kind);
     att.energy = clamp(att.energy + (proj ? 2 : (att.chainHits > 1 ? 3 : 6)), 0, 100);
-    def.energy = clamp(def.energy + (proj ? 3 : 4), 0, 100);
+    def.energy = clamp(def.energy + (proj ? 1.5 : 2), 0, 100); // difensore: meta'
     const ai = att.side;
-    this.combo[ai] = this.comboT[ai] > 0 ? this.combo[ai] + 1 : 1; this.comboT[ai] = 1.1;
+    // Raffica stessa mossa (cartucce): conta 1 nel contatore, non N.
+    if (opts.burst) {
+      if (!opts.burst.counted) {
+        opts.burst.counted = true;
+        this.combo[ai] = this.comboT[ai] > 0 ? this.combo[ai] + 1 : 1;
+      }
+    } else this.combo[ai] = this.comboT[ai] > 0 ? this.combo[ai] + 1 : 1;
+    this.comboT[ai] = 1.1;
     this.fx("sparks", hitX, hitY, proj ? att.c.accent : 0xffffff, isHeavy(kind) ? 22 : 14, isHeavy(kind) ? 680 : 520);
       this.fx("impact", hitX, hitY, proj ? att.c.accent : 0xffffff, isHeavy(kind));
     if (isHeavy(kind)) { this.fx("ring", hitX, hitY, att.c.accent, 130); this.fx("rgbSplit", def); }
@@ -171,7 +184,7 @@ export class Match {
     if (f.hurtT > 0 || f.ko) return false;
     if (f.attack && !opts.cancel) return false;
     if (kind === "special" || kind === "super") {
-      const need = kind === "super" ? 50 : 25;
+      const need = kind === "super" ? SUPER_COST : specialCost(f.c);
       if (this.mode === "training") f.energy = 100; // ultra sempre al 100%
       if (f.energy < need) { this.fx("floater", f.x, f.y - 350, "ENERGIA!", "#d7dde8", 26); return false; }
       if (f.y < GROUND - 1) return false;
@@ -210,7 +223,7 @@ export class Match {
     const blockedKick = f.attackBlocked && ["kick","dashkick"].includes(f.attack) && f.buffer.action === "punch";
     const next = blockedKick ? "retreatpunch" : chainNext(f, f.buffer);
     if (!next) return false;
-    const need = next === "super" ? 50 : next === "special" ? 25 : 0;
+    const need = next === "super" ? SUPER_COST : next === "special" ? specialCost(f.c) : 0;
     if (this.mode === "training") f.energy = 100;
     if (f.energy < need) { f.buffer = null; this.fx("floater", f.x, f.y - 350, "ENERGIA!", "#d7dde8", 26); return false; }
     return this.startAttack(f, next, { cancel: !!f.attack, keepChain: true,
@@ -224,7 +237,7 @@ export class Match {
         scale: f.comboScale, spin: extra.spin || 0, delay: extra.delay || 0,
         shots: 0, maxShots: extra.maxShots || 1, shellDmg: extra.shellDmg || 10,
         warn: extra.warn || 0, targetX: extra.targetX ?? null,
-        shotT: .35, t: 0, dead: false, sprite: null };
+        shotT: .35, t: 0, dead: false, sprite: null, burst: extra.burst || null };
       this.projectiles.push(p);
       this.fx("projectileSpawn", p, f);
     };
@@ -244,14 +257,17 @@ export class Match {
       add("zaku", "zaku", 300, f.x + f.facing * 150, f.y - 250, f.facing * 620, 26, 15);
     } else if (f.c.id === "ciel") {
       // Nobu! (Classic): il gattone attraversa tutto lo schermo.
-      add("nobu", "nobu-0", 330, f.x < 640 ? -220 : 1500, GROUND - 120, f.facing * 820, 0, 6);
+      add("nobu", "nobu-0", 330, f.x < 640 ? -220 : 1500, GROUND - 120, f.facing * 820, 0, isSuper ? 11 : 10);
     } else if (f.c.id === "enigmimmo") {
-      add("lettera", "lettera", 170, f.x + f.facing * 130, f.y - 215, f.facing * 760, 0, isSuper ? 5 : 1, { spin: f.facing * 4 });
+      add("lettera", "lettera", 170, f.x + f.facing * 130, f.y - 215, f.facing * 760, 0, isSuper ? 8.5 : 1, { spin: f.facing * 4 });
     } else {
       const n = isSuper ? 8 : 6;
+      // Burst condiviso: chip totale cappato (special 3, super 4) e
+      // contatore combo +1 per raffica, non per cartuccia.
+      const burst = { chip: 0, cap: isSuper ? 4 : 3, counted: false };
       for (let i = 0; i < n; i++)
         add("cart", "cart-" + (i % 6), 104, f.x + f.facing * 120, f.y - 215, f.facing * 980, 0,
-          isSuper ? 2 : 3, { spin: f.facing * 9, delay: i * .09 });
+          isSuper ? 2 : 3, { spin: f.facing * 9, delay: i * .09, burst });
     }
     if (isSuper) { this.fx("ring", f.x + f.facing * 140, f.y - 220, f.c.accent, 240); this.fx("shockwave", f.x, GROUND, f.c.accent, true); }
   }
@@ -348,7 +364,7 @@ export class Match {
           f.dashT -= dt; f.trailT -= dt;
           if (f.trailT <= 0) { f.trailT = .035; this.fx("afterimage", f, f.c.accent, .32); }
         } else {
-          f.vx = mv * 330 * f.c.speed * (grounded ? 1 : .84);
+          f.vx = mv * 330 * f.c.speed * (grounded ? (mv * f.facing < 0 ? .75 : 1) : .84); // walkback piu' lento: niente fuga+parata a piena velocita'
         }
         // walkPhase avanzata in step() dallo spostamento effettivo
         // (dopo separazione corpi), non dall'input: vedi sotto.
@@ -457,7 +473,7 @@ export class Match {
         const top = def.y - (def.crouch ? 195 : 308);
         if (p.y > top && p.y < def.y - 10) {
           p.dead = true;
-          this.applyHit(att, def, p.dmg * (p.scale || 1), p.kind === "lettera" ? "lettera" : "special", p.x, p.y);
+          this.applyHit(att, def, p.dmg * (p.scale || 1), p.kind === "lettera" ? "lettera" : "special", p.x, p.y, { burst: p.burst });
         }
       }
     }

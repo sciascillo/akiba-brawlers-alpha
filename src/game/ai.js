@@ -1,5 +1,5 @@
 // IA: probabilità al secondo (mai per-frame), decisione chain unica.
-import { GROUND, DIFFICULTY } from "../data.js?v=2.3.0";
+import { GROUND, DIFFICULTY, specialCost, SUPER_COST } from "../data.js?v=2.3.0";
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function aiInput(f, opp, dt, difficulty, projectiles) {
@@ -45,8 +45,8 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
       else if (cur === "sweep") opts = ["kick","special"];
       else if (["kick","dashkick"].includes(cur)) opts = ["punch","special"];
       else if (cur === "airkick" || cur === "airpunch") opts = ["kick","punch"];
-      if (f.energy < 25) opts = opts.filter(o => o !== "special");
-      if (f.energy < 50) opts = opts.filter(o => o !== "super");
+      if (f.energy < specialCost(f.c)) opts = opts.filter(o => o !== "special");
+      if (f.energy < SUPER_COST) opts = opts.filter(o => o !== "super");
       if (opts.length) {
         const pick = opts[Math.floor(Math.random() * opts.length)];
         if (pick === "lowkick") { held.crouch = true; press.add("kick"); }
@@ -63,7 +63,7 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
   }
   if (f.aiPlan === "approach") {
     held[toward] = true;
-    if (dist > 235 && dist < 370 && !f.attack && f.hurtT <= 0 && perSec(.35 * diff.aggression)) press.add("kick");
+    if (dist > 140 && dist < 210 && !f.attack && f.hurtT <= 0 && perSec(.35 * diff.aggression)) press.add("kick");
     if (dist > 430 && perSec(.25 * diff.aggression)) press.add("dash");
   } else if (f.aiPlan === "retreat") held[away] = true;
   else if (f.aiPlan === "block") { held[away] = true;
@@ -79,10 +79,10 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
       if (f.aiPlan === "throw" && dist < 150) press.add("throw");
       else if (f.aiPlan === "lowattack") { held.crouch = true; press.add(Math.random() < .5 ? "punch" : "kick"); }
       else press.add(dist > 185 ? "kick" : (Math.random() < .56 ? "punch" : "kick"));
-      f.aiPlan = "approach"; f.aiT = rnd(.6, 1.05) / diff.aggression;
+      f.aiPlan = "approach"; f.aiT = rnd(.4, .7) / diff.aggression; // cooldown post-attacco ridotto ~1/3 (meta' secca + aggression .7 = KO Normale in 25s in simulazione)
     }
   } else if (f.aiPlan === "special" || f.aiPlan === "super") {
-    const need = f.aiPlan === "super" ? 50 : 25;
+    const need = f.aiPlan === "super" ? SUPER_COST : specialCost(f.c);
     if (f.energy >= need && !f.attack && f.hurtT <= 0) { press.add(f.aiPlan); f.aiPlan = "approach"; f.aiT = rnd(.5, .9); }
     else held[toward] = true;
   }
