@@ -3,29 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Akiba Brawlers Alpha — v2.3</title>
+<title>Akiba Brawlers Alpha — v2.3.1</title>
 <link rel="icon" href="assets/favicon.png?v=alpha">
 <link rel="preload" href="assets/fonts/AkibaBrawlers-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="Akiba Brawlers Alpha: picchiaduro 2D giocabile nel browser.">
 <meta property="og:title" content="Akiba Brawlers Alpha">
 <meta property="og:description" content="Picchiaduro 2D giocabile nel browser: 6 lottatori, 4 stage di Tokyo.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://sciascillo.github.io/akiba-brawlers-alpha-v23/">
-<meta property="og:image" content="https://sciascillo.github.io/akiba-brawlers-alpha-v23/assets/menu/social-preview-alpha.png">
+<meta property="og:url" content="https://sciascillo.github.io/akiba-brawlers-alpha/">
+<meta property="og:image" content="https://sciascillo.github.io/akiba-brawlers-alpha/assets/menu/social-preview-alpha.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Akiba Brawlers Alpha">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Akiba Brawlers Alpha">
 <meta name="twitter:description" content="Picchiaduro 2D giocabile nel browser: 6 lottatori, 4 stage di Tokyo.">
-<meta name="twitter:image" content="https://sciascillo.github.io/akiba-brawlers-alpha-v23/assets/menu/social-preview-alpha.png">
+<meta name="twitter:image" content="https://sciascillo.github.io/akiba-brawlers-alpha/assets/menu/social-preview-alpha.png">
 <style>
 @font-face{font-family:AkibaBrawlers;src:url(assets/fonts/AkibaBrawlers-Regular.woff2) format("woff2"),url(assets/fonts/AkibaBrawlers-Regular.ttf) format("truetype");font-display:swap}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--red:#ff102e;--cyan:#35e6ff;--gold:#ffd21f;--ink:#05050c;--line:rgba(0,216,255,.45)}
 html,body{height:100%}
 body{background:var(--ink);color:#f2f6ff;font-family:AkibaBrawlers,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
-header{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:6px 12px 2px}
+header{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:6px 12px 2px}
 header img{height:clamp(54px,13dvh,116px);width:auto;max-width:88vw;object-fit:contain;filter:drop-shadow(0 8px 26px rgba(255,16,46,.55))}
 main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
 #wrap{position:relative;width:min(100%,calc((100dvh - clamp(54px,13dvh,116px) - 96px)*16/9));aspect-ratio:16/9;max-height:100%;border:2px solid rgba(255,255,255,.35);overflow:hidden;background:#0d0d14}
@@ -51,11 +51,13 @@ main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:
 #bar button{background:rgba(5,7,15,.94);color:#fff;border:1px solid var(--line);padding:7px 20px;font-family:AkibaBrawlers,sans-serif;font-size:20px;letter-spacing:1px;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 #bar button:hover{border-color:var(--gold);color:var(--gold)}
 @media(max-width:760px){header{padding:4px 8px 0}header img{height:clamp(44px,11dvh,84px)}main{padding:2px 2px}#wrap{width:min(100%,calc((100dvh - clamp(44px,11dvh,84px) - 128px)*16/9))}#bar{gap:6px;padding:6px 4px 8px}#bar button{flex:1 1 42%;font-size:19px;padding:10px 6px}#btnPlay{flex-basis:100%;background:linear-gradient(135deg,#ff102e,#8f0a18);border-color:#ff8a96;font-size:22px}}
+#version{position:absolute;top:8px;right:12px;font-size:18px;letter-spacing:1px;color:var(--gold);border:1px solid var(--line);padding:2px 12px;background:rgba(5,7,15,.94);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
 </style>
 </head>
 <body>
 <header>
   <img src="assets/menu/logo-alpha.png" alt="Akiba Brawlers Alpha">
+  <div id="version">v2.3.1</div>
 </header>
 
 <main>
