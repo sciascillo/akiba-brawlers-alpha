@@ -13,8 +13,8 @@ import { beginSceneLoad, queueFightAssets, registerSheetFrames,
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
 
-const FONT = "AkibaBrawlers, Bangers, sans-serif";
-const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
+const FONT = "AkibaBrawlers, sans-serif";
+const FONT_UI = "AkibaBrawlers, sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class FightScene extends Phaser.Scene {

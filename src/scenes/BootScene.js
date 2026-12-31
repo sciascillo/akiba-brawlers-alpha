@@ -3,8 +3,8 @@
 // asset si appende, si entra nel menu con fallback a codice invece di
 // restare su canvas blu vuoto. Il resto si carica per schermata.
 import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=2.3.0";
-const FONT = "AkibaBrawlers, Bangers, sans-serif";
-const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
+const FONT = "AkibaBrawlers, sans-serif";
+const FONT_UI = "AkibaBrawlers, sans-serif";
 import { installKeyboard } from "../input.js?v=2.3.0";
 import { beginSceneLoad, queueBootAssets, ensureGeneratedTextures,
   hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=2.3.0";
