@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.3.0";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.3.4";
 
 // Fix cache v2: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=2.3.0";
+export const ASSET_V = "?v=2.3.4";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -161,6 +161,8 @@ export function queueBootAssets(scene) {
 export function queueSelectAssets(scene) {
   let n = queueImage(scene, "stage-akihabara", "assets/stages/akihabara-new-poster.jpg") + queueV2(scene, "select");
   for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, versioned(c.portrait));
+  // Miniature nuove di Francesco (356x444, sfondo scuro): card selezione.
+  for (const c of CHARS) n += queueImage(scene, "thumb-" + c.id, versioned(`assets/thumbs/${c.id}.png`));
   for (let i = 0; i < CHARS.length; i++) n += queueHero(scene, i);
   return n;
 }
@@ -389,7 +391,8 @@ export function ensureGeneratedTextures(scene) {
     const cv = scene.textures.createCanvas("shadow", 192, 32);
     const cx = cv.getContext();
     const g = cx.createRadialGradient(96, 16, 4, 96, 16, 94);
-    g.addColorStop(0, "rgba(0,0,0,.85)");
+    g.addColorStop(0, "rgba(0,0,0,.96)");
+    g.addColorStop(.55, "rgba(0,0,0,.72)");
     g.addColorStop(1, "rgba(0,0,0,0)");
     cx.fillStyle = g;
     cx.save(); cx.translate(96, 16); cx.scale(1, 32 / 192); cx.translate(-96, -16);
