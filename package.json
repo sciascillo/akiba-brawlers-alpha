@@ -1,6 +1,6 @@
 {
   "name": "akiba-brawlers",
-  "version": "2.3.0",
+  "version": "2.3.4",
   "private": true,
   "type": "module",
   "description": "Akiba Brawlers — picchiaduro 2D con Phaser 3 (MIT, gratuito, browser): 6 lottatori, 4 stage animati",
