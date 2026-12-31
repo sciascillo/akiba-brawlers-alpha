@@ -219,12 +219,12 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     index.includes("v2") && !index.includes("v1.2.8") &&
     index.includes("lib/phaser.min.js?v=2.3.0") &&
     index.includes("src/main.js?v=2.3.0"));
-  check("nome senza Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers — v2.3</title>") &&
-    !index.includes("Akiba Brawlers Alpha") && !index.includes(">ALPHA<") &&
-    index.includes("assets/menu/social-preview.png") &&
-    read("README.md").includes("assets/menu/logo-animato.gif") &&
-    read("README.md").includes("assets/menu/social-preview.png") &&
+  check("nome Alpha e og:image social v2",
+    index.includes("<title>Akiba Brawlers Alpha — v2.3</title>") &&
+    index.includes("assets/menu/logo-alpha.png") &&
+    index.includes("assets/menu/social-preview-alpha.png") &&
+    read("README.md").includes("assets/menu/logo-alpha.png") &&
+    read("README.md").includes("assets/menu/social-preview-alpha.png") &&
     !read("src/scenes/BootScene.js").includes("AKIBA BRAWLERS ALPHA") &&
     !read("src/scenes/MenuScenes.js").includes('"ALPHA"'));
 }
