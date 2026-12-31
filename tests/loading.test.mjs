@@ -40,7 +40,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda logo + poster Akihabara + placche sue", count === s.queued.length && count === 18 && !keys(s).includes("intro"));
+  check("Boot accoda logo + poster 3 stage rotazione + placche sue", count === s.queued.length && count === 20 && !keys(s).includes("intro") && keys(s).includes("stage-sensoji") && keys(s).includes("stage-odaiba") && !keys(s).includes("stage-training-room"));
   check(`Boot essenziale v2 senza personaggi (misurati ${(total / 1048576).toFixed(2)} MB)`,
     total > 100_000 && total < 2_500_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
@@ -241,7 +241,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     index.includes("lib/phaser.min.js?v=2.3.0") &&
     index.includes("src/main.js?v=2.3.0"));
   check("nome Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers Alpha — v2.3.2</title>") && index.includes('id="version">v2.3.2') &&
+    index.includes("<title>Akiba Brawlers Alpha — v2.3.3</title>") && index.includes('id="version">v2.3.3') &&
     index.includes("assets/menu/logo-alpha.png") &&
     index.includes("assets/menu/social-preview-alpha.png") &&
     read("README.md").includes("assets/menu/logo-alpha.png") &&

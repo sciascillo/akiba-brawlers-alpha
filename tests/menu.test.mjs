@@ -448,4 +448,19 @@ check("MAX super spento se non pieno, training 1 colpo, floater clamp, tint mirr
   fight.includes('mirror && f.c.id === "momo" ? 0x9fd8ff'));
 check("testi menu con padding anti-taglio ultima lettera",
   (menu.match(/padding: \{ x: 1[04], y: 4 \}/g) || []).length >= 40);
+check("sfondi Start/Menu a rotazione: 3 stage, mai Training Room",
+  scenes.MENU_BG_STAGES.map(st=>st.id).join() === "akihabara,sensoji,odaiba" &&
+  !scenes.MENU_BG_STAGE_IDS.includes("training-room") &&
+  menu.includes("MENU_BG_ROTATE_MS = 9000") &&
+  menu.includes('vid.style.transition="opacity 1.2s ease"'));
+check("partenza sfondo casuale tra i 3 stage",
+  scenes.menuBgStartIndex(()=>0) === 0 &&
+  scenes.menuBgStartIndex(()=>0.5) === 1 &&
+  scenes.menuBgStartIndex(()=>0.99) === 2 &&
+  [0,1,2].every(i => scenes.nextMenuBgIndex(i, ()=>0.99) !== i));
+check("cleanup rotazione sfondo su shutdown",
+  menu.includes("clearInterval(timer)") &&
+  menu.includes('scene.events.once("shutdown"') &&
+  menu.includes("vid.pause?.(); vid.remove()") &&
+  loader.includes('["akihabara", "sensoji", "odaiba"]'));
 console.log(`\n${n} TEST MENU SUPERATI`);
