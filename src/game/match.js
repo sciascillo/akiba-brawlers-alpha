@@ -1,7 +1,7 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
 import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=2.3.0";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=2.3.0";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY } from "../combat.js?v=2.3.0";
 import { sfx, voice } from "../audio.js?v=2.3.0";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -191,7 +191,7 @@ export class Match {
     if (kind === "special" || kind === "super") this.fx("specialBanner", f, kind === "super");
     if (kind === "super") {
       sfx.super(f.c.id); this.flash = Math.max(this.flash, .5); this.slow = Math.max(this.slow, .35);
-      this.fx("floater", f.x + f.facing * 160, f.y - 400, f.c.super.toUpperCase() + "!", f.c.accentCss, 38);
+      // Niente floater col nome super: lo dice gia' la fascia speciale.
     } else if (kind === "special") sfx.special(f.c.id);
     else if (isHeavy(kind)) sfx.swingHeavy();
     else sfx.swing();
@@ -230,11 +230,9 @@ export class Match {
     };
     if (f.c.id === "bass") {
       add("emil", "emil", 118, f.x + f.facing * 130, f.y - 195, f.facing * 720, 0, 16, { spin: f.facing * 7 });
-      this.fx("floater", f.x + f.facing * 200, f.y - 360, "NON INDULGIAMO OLTRE", "#ffffff", 28);
     } else if (f.c.id === "momo") {
       add("tank", "renault-ft", 210, f.x - f.facing * 240, GROUND - 105, f.facing * 430, 0, 2,
         { maxShots: isSuper ? 2 : 1, shellDmg: isSuper ? 12 : 10 });
-      this.fx("floater", f.x + f.facing * 200, f.y - 390, "RENAULT FT!", "#ffb020", 30);
     } else if (f.c.id === "zechs" && isSuper) {
       // Impatto della colonia: avviso/ombra sulla posizione dell'avversario,
       // poi la colonia cade in diagonale dal cielo e schiaccia l'area.
@@ -242,23 +240,18 @@ export class Match {
       const tx = Math.max(180, Math.min(W - 180, opp ? opp.x : f.x + f.facing * 420));
       add("colonia", "colonia-0", 300, tx - f.facing * 300, -300, f.facing * 430, 560, 16,
         { warn: .55, targetX: tx });
-      this.fx("floater", f.x + f.facing * 210, f.y - 390, "IMPATTO DELLA COLONIA", "#ff5b6a", 30);
     } else if (f.c.id === "zechs") {
       add("zaku", "zaku", 300, f.x + f.facing * 150, f.y - 250, f.facing * 620, 26, 15);
-      this.fx("floater", f.x + f.facing * 210, f.y - 390, "LA COMETA ROSSA", "#ff5b6a", 30);
     } else if (f.c.id === "ciel") {
       // Nobu! (Classic): il gattone attraversa tutto lo schermo.
       add("nobu", "nobu-0", 330, f.x < 640 ? -220 : 1500, GROUND - 120, f.facing * 820, 0, 6);
-      this.fx("floater", f.x + f.facing * 200, f.y - 380, "NOBU!", "#b9a5ff", 28);
     } else if (f.c.id === "enigmimmo") {
       add("lettera", "lettera", 170, f.x + f.facing * 130, f.y - 215, f.facing * 760, 0, isSuper ? 5 : 1, { spin: f.facing * 4 });
-      this.fx("floater", f.x + f.facing * 200, f.y - 380, "LETTERA MINATORIA", "#d18cff", 28);
     } else {
       const n = isSuper ? 8 : 6;
       for (let i = 0; i < n; i++)
         add("cart", "cart-" + (i % 6), 104, f.x + f.facing * 120, f.y - 215, f.facing * 980, 0,
           isSuper ? 2 : 3, { spin: f.facing * 9, delay: i * .09 });
-      this.fx("floater", f.x + f.facing * 190, f.y - 380, "RESTAURO DEL RETROGAME", "#ffd21f", 28);
     }
     if (isSuper) { this.fx("ring", f.x + f.facing * 140, f.y - 220, f.c.accent, 240); this.fx("shockwave", f.x, GROUND, f.c.accent, true); }
   }
@@ -321,10 +314,10 @@ export class Match {
           if (f.attack === "throw" && dx > 0 && dx < a.range && opp.y >= GROUND - 1 && opp.hurtT <= 0 && opp.dizzyT <= 0 && this.time - opp.throwTechAt < .18) {
             f.hitDone = true; f.attack = null; f.buffer = null; opp.buffer = null; f.hurtT = .3; opp.hurtT = 0;
             this.fx("floater", (f.x + opp.x) / 2, f.y - 360, "PRESA SPEZZATA!", "#ffffff", 28); sfx.block();
-          } else if (dx > 0 && dx < a.range && vertOk && !opp.ko &&
+          } else if (dx > 0 && dx < (f.attack === "throw" ? a.range : effectiveRange(a)) && vertOk && !opp.ko &&
               (f.attack !== "throw" || (opp.y >= GROUND - 1 && opp.hurtT <= 0 && opp.dizzyT <= 0))) {
             f.hitDone = true;
-            this.applyHit(f, opp, a.dmg, f.attack, f.x + f.facing * (a.range - 24), f.y - a.hitY);
+            this.applyHit(f, opp, a.dmg, f.attack, meleeHitX(f, opp), f.y - a.hitY);
           }
         }
         if (f.attack) {
@@ -379,8 +372,8 @@ export class Match {
       }
     }
     if (f.hurtT > 0 || f.blockStunT > 0 || f.attack || this.phase !== "fight") {
-      if (!f.attack && (grounded || f.hurtT > 0)) f.vx *= Math.pow(.0001, dt);
-      if (f.attack && grounded) f.vx *= Math.pow(ATK[f.attack]?.advance ? .02 : .001, dt);
+      if (!f.attack && (grounded || f.hurtT > 0)) f.vx *= Math.pow(PUSHBACK_DECAY, dt);
+      if (f.attack && grounded) f.vx *= Math.pow(ATK[f.attack]?.advance ? ADVANCE_DECAY : .001, dt);
     }
     f.prevVy = f.vy;
     f.vy += 2500 * dt;
@@ -495,18 +488,18 @@ export class Match {
     if (this.phase === "intro") {
       // Intro diretta: ROUND (annunciato in startRound) -> FIGHT!, senza
       // READY intermedio (richiesta Francesco).
-      if (this.phaseT > .8 && !this.fightAnnounced) {
+      if (this.phaseT > .95 && !this.fightAnnounced) {
         this.fightAnnounced = true;
         this.fx("announce", "FIGHT!"); voice("fight");
       }
-      if (this.phaseT > 1.05) { this.phase = "fight"; this.phaseT = 0; }
+      if (this.phaseT > 1.2) { this.phase = "fight"; this.phaseT = 0; }
     } else if (this.phase === "fight") {
       if (this.mode !== "training") {
         this.timer -= dt;
         if (this.timer <= 0) { this.timer = 0; const [a,b] = this.fighters; this.endRound(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1, false); }
       }
     } else if (this.phase === "roundEnd") {
-      if (this.perfect && !this.perfectAnnounced && this.phaseT > 1.15) {
+      if (this.perfect && !this.perfectAnnounced && this.phaseT > 1.4) {
         this.perfectAnnounced = true;
         this.fx("announce", "PERFECT");
       }
@@ -543,7 +536,9 @@ export class Match {
       f.state = Math.abs(effVx) > 25
         ? (effVx * f.facing < 0 ? "walkback" : "walk") : "idle";
       if (f.state === "walk" || f.state === "walkback")
-        f.walkPhase += dt * 9 * clamp(effVx / 330, -1.4, 1.4) * f.facing;
+        // Fase legata ai px realmente percorsi (~42px per unita' di
+        // fase): i piedi non pattinano se la velocita' effettiva varia.
+        f.walkPhase += ((f.x - prevX[i]) * f.facing) / 42;
     });
     if (this.phase === "fight") this.updateProjectiles(dt);
     return null;
