@@ -14,10 +14,9 @@ check("asset v2 isolati dalle sheet di Francesco in uso",
   existsSync(new URL("assets/v2/fight.png", root)) &&
   loader.includes("assets/v2") && fight.includes("v2-health-p1-v23") &&
   menu.includes("v2img"));
-check("font Akiba Brawlers del logo ovunque + attribuzione",
+check("font Akiba Brawlers del logo ovunque",
   existsSync(new URL("assets/fonts/AkibaBrawlers-Regular.ttf", root)) &&
-  menu.includes("AkibaBrawlers") && fight.includes("AkibaBrawlers") &&
-  read("index.html").includes('Font "Akiba Brawlers" di sciascillo'));
+  menu.includes("AkibaBrawlers") && fight.includes("AkibaBrawlers"));
 check("HUD a codice: segBar + ghost vita", fight.includes("segBar(g,bx,34,bw,26,ghostFrac") &&
   fight.includes("hpFrac") && fight.includes("0xff2233") && fight.includes("0x35e6ff"));
 check("ritratti veri in rombo P1/P2", fight.includes('"portrait-"+CHARS[this.chosen[i]].id') &&

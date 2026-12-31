@@ -24,19 +24,19 @@ check("frame card stage registrato lazy (loader)",
 check("PRESS START prima del menu",
   !menu.includes("IntroScene") && !menu.includes("intro-aislop") &&
   !loader.includes("intro-aislop"));
-check("sito: logo unico nella hero, niente duplicato in topbar",
-  !index.includes('<header class="topbar">\n  <a href="#top" aria-label="Akiba Brawlers"><img') &&
-  (index.match(/class="hero-logo"/g) || []).length === 1 &&
-  index.includes('<a class="home" href="#top"'));
+check("pagina diretta: logo Alpha sopra, niente sito/fronsoli",
+  index.includes('<img src="assets/menu/logo-alpha.png" alt="Akiba Brawlers Alpha">') &&
+  !index.includes('class="topbar"') && !index.includes('class="hero"') &&
+  !index.includes('id="personaggi"') && !index.includes('id="stage"') &&
+  !index.includes('id="comandi"') && !index.includes("<footer"));
 check("leggibilità: stage desc/sub/istruzioni grandi e contrastate",
   menu.includes('fontSize: "17px", color: "#7ee7ff"') &&
   menu.includes('fontSize: "17px", color: "#ffffff"') &&
   menu.includes("FRECCE / A-D: scegli") &&
   !menu.includes('fontSize: "13px", color: "#8fa0b8"'));
-check("leggibilità sito: pannelli opachi e testi secondari chiari",
-  index.includes("--glass:rgba(5,7,15,.94)") &&
-  index.includes(".stage-card p{font-size:18px") &&
-  index.includes(".lead{font-size:21px"));
+check("pagina diretta senza scroll: gioco subito sotto il logo",
+  index.includes("overflow:hidden") && index.includes("height:100dvh") &&
+  index.indexOf("logo-alpha.png") < index.indexOf('id="wrap"'));
 check("guardia doppia conferma Select/StageSelect",
   (menu.match(/if \(this\.confirmed\) return/g) || []).length >= 2 &&
   (menu.match(/this\.confirmed = false/g) || []).length >= 2);
