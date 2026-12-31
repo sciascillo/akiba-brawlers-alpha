@@ -5,13 +5,13 @@
 // roster completo sbloccato, mirror inclusi.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.3.0";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.3.0";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.3.0";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.3.4";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.3.4";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.3.4";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueFightAssets, queueV2, queueImage, ASSET_V,
   queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.3.0";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.3.4";
 
 const FONT = "AkibaBrawlers, sans-serif";
 const FONT_UI = "AkibaBrawlers, sans-serif";
@@ -334,7 +334,7 @@ export function liveAkihabaraBg(scene){
       const st=MENU_BG_STAGES[stageIdx];
       vid.dataset.stage=st.id;
       vid.poster=st.file;
-      vid.src=st.video+"?v=2.3.0";
+      vid.src=st.video+"?v=2.3.4";
     };
     const sync=()=>{for(const vid of vids){if(!vid.isConnected)continue;
       const r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect();
@@ -943,31 +943,36 @@ export class SelectScene extends Phaser.Scene {
     this.cards = [];
     CHARS.forEach((c, i) => {
       const locked = !isCharUnlocked(i);
-      const x = 590 + i * 112, y = 548;
+      const x = 590 + i * 112, y = 540;
       const tex = this.textures.get("portrait-" + c.id);
       if (tex.key !== "__MISSING" && !tex.has("menu-thumb")) {
         const f = c.faceCrop;
         if (f) tex.add("menu-thumb", 0, f.x, f.y, f.w, f.h);
       }
-      const bg = this.add.rectangle(x, y, 100, 132, 0x0b101d, .97)
+      const bg = this.add.rectangle(x, y, 104, 160, 0x0b101d, .97)
         .setInteractive({ useHandCursor: true }).setDepth(4);
-      const img = this.add.image(x, y - 26, "portrait-" + c.id, "menu-thumb")
-        .setDisplaySize(84, 98).setDepth(5);
+      // Miniatura nuova di Francesco (356x444): volto centrato nella
+      // parte alta, banda nome separata sotto. Fallback vecchio crop.
+      const useThumb = hasTex(this, "thumb-" + c.id);
+      const img = useThumb
+        ? this.add.image(x, y - 18, "thumb-" + c.id).setDisplaySize(100, 125).setDepth(5)
+        : this.add.image(x, y - 24, "portrait-" + c.id, "menu-thumb")
+            .setDisplaySize(84, 98).setDepth(5);
       if (locked) img.setTint(0x4a4a58).setAlpha(.55);
-      // Nome lungo su due righe ("Momo\nGunplagirl") invece di fit
-      // schiacciato: zona nome y+27..y+61, dentro la card (y-75..y+75).
+      // Nome lungo su due righe ("Momo\nGunplagirl") nella banda scura
+      // y+45..y+80, mai sopra il volto.
       const cardName = c.name.replace(" ", "\n");
-      const nameT = this.add.text(x, y + 44, cardName, { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "16px",
+      const nameT = this.add.text(x, y + 62, cardName, { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "16px",
         fontStyle: "italic", color: "#fff", align: "center", lineSpacing: 1,
         stroke:"#000", strokeThickness:4 })
-        .setOrigin(.5).setDepth(6);
+        .setOrigin(.5).setDepth(8);
       if (nameT.width > 94) nameT.setScale(94 / nameT.width);
       const frame = this.add.graphics().setDepth(7);
-      const cardImg = v2img(this, x, y, locked ? "card-locked-clean" : "card-normale-clean", 112, 150, 6);
-      // Tag dentro la griglia card (prima y-82, fuori sopra la scheda).
-      const tag = this.add.text(x - 24, y - 58, "", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "18px",
+      const cardImg = null;
+      // Tag sul bordo superiore, fuori dal volto.
+      const tag = this.add.text(x - 24, y - 80, "", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "18px",
         color: "#ffffff", backgroundColor: "#d90429", padding: { x: 7, y: 2 },
-        stroke: "#000", strokeThickness: 3 }).setOrigin(.5).setDepth(8).setVisible(false);
+        stroke: "#000", strokeThickness: 3 }).setOrigin(.5).setDepth(9).setVisible(false);
       bg.on("pointerover", () => { if (this.pointerMoved && this.cursor !== i) { this.cursor = i; this.refresh(); } });
       bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.refresh(); this.confirm(); });
       this.cards.push({ bg, frame, cardImg, tag, parts: [bg, img, nameT, cardImg].filter(Boolean), locked,
@@ -1004,17 +1009,16 @@ export class SelectScene extends Phaser.Scene {
       const on = i === this.cursor;
       const chosen0 = this.step === 1 && this.registry.get("chosen")[0] === i;
       card.frame.clear();
-      if (on) {
-        card.frame.fillStyle(this.step === 1 ? 0x00c8ff : 0xff7a00, .24)
-          .fillRect(card.x - 56, card.y - 72, 112, 144);
-        bolt(card.frame, card.x - 52, card.y - 62, .55, cursorColor, .95);
-        bolt(card.frame, card.x + 52, card.y + 62, .55, cursorColor, .95);
-      }
+      // Cornice pulita + glow selezionata, banda nome scura separata
+      // con filo dorato se selezionata (anteprima approvata).
+      if (on) card.frame.fillStyle(this.step === 1 ? 0x00c8ff : 0xff7a00, .28)
+        .fillRect(card.x - 58, card.y - 86, 116, 172);
+      card.frame.fillStyle(0x10182a, 1)
+        .fillRect(card.x - 50, card.y + 45, 100, 35);
+      card.frame.lineStyle(2, on ? 0xffd21f : 0x506482, 1)
+        .lineBetween(card.x - 50, card.y + 45, card.x + 50, card.y + 45);
       card.frame.lineStyle(on ? 4 : 2, on ? cursorColor : chosen0 ? 0xff4657 : 0x5a6a82, 1)
-        .strokeRect(card.x - 50, card.y - 66, 100, 132);
-      if (card.cardImg && this.textures.exists(on ? (this.step === 1 ? "v2-card-p2-clean" : "v2-card-p1-clean") : "v2-card-normale-clean"))
-        card.cardImg.setTexture(on ? (this.step === 1 ? "v2-card-p2-clean" : "v2-card-p1-clean") : (card.locked ? "v2-card-locked-clean" : "v2-card-normale-clean"))
-          .setDisplaySize(on ? 122 : 112, on ? 164 : 150);
+        .strokeRect(card.x - 52, card.y - 80, 104, 160);
       card.tag.setVisible(on || chosen0)
         .setText(on ? cursorTag : sideTagLabel(mode, 0));
       card.tag.setBackgroundColor((on && this.step === 1) ? "#0077b6" : "#d90429");

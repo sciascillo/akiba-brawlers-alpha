@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.3.0";
-import { Match } from "../game/match.js?v=2.3.0";
-import { aiInput } from "../game/ai.js?v=2.3.0";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.3.0";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.3.0";
-import { pingpongIndex, breath } from "../game/anim.js?v=2.3.0";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.3.4";
+import { Match } from "../game/match.js?v=2.3.4";
+import { aiInput } from "../game/ai.js?v=2.3.4";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.3.4";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.3.4";
+import { pingpongIndex, breath } from "../game/anim.js?v=2.3.4";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.3.0";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.3.4";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -206,8 +206,8 @@ export class FightScene extends Phaser.Scene {
     return { texKey, atlas };
   }
   makeFighterView(side) {
-    const shadow = this.add.image(0, 14, "shadow").setAlpha(.55);
-    shadow.setDisplaySize(192, 30);
+    const shadow = this.add.image(0, 8, "shadow").setAlpha(.62);
+    shadow.setDisplaySize(168, 26);
     const charId = CHARS[this.chosen[side]].id;
     const mirror = side === 1 && this.chosen[0] === this.chosen[1];
     const texKey = "sheet-" + charId + (mirror ? "-mirror" : "");
@@ -341,15 +341,18 @@ export class FightScene extends Phaser.Scene {
     // ADD non poppa/oscilla quando i lottatori sono vicini.
     view.glow.alpha += (glowTarget - view.glow.alpha) * Math.min(1, dt * 14);
     view.glow.setVisible(glowTarget > 0 || view.glow.alpha > .02);
-    view.root.setPosition(f.x, f.y + (this.groundOffset || 0));
-    // Ombra solo in aria (a terra la sprite ha già la sua) e ancorata al
-    // suolo, non incollata sotto il lottatore che salta.
-    const air = GROUND - f.y;
-    view.shadow.setVisible(true); // ombra a terra sempre: niente piedi galleggianti
-    view.shadow.setPosition(0, air + 14);
-    view.shadow.setAlpha(air > 10 ? clamp(.4 - air / 1100, .1, .4) : .5);
-    const shScale = clamp(1 - air / 700, .4, 1);
-    view.shadow.setDisplaySize(172 * shScale, 28);
+    // Contatto a terra: sprite affondata di 6px nel piano dello stage
+    // (sole sul pavimento, niente effetto "vola"); fisica/hitbox
+    // invariate, è solo offset visivo uguale per tutti gli stage.
+    view.root.setPosition(f.x, f.y + (this.groundOffset || 0) + 6);
+    // Ombra ellittica scura centrata sotto i piedi, ancorata al ground
+    // dello stage: in salto resta a terra, si restringe e schiarisce.
+    const air = Math.max(0, GROUND - f.y);
+    view.shadow.setVisible(true);
+    view.shadow.setPosition(0, air + 2);
+    view.shadow.setAlpha(air > 10 ? clamp(.5 - air / 900, .16, .5) : .62);
+    const shScale = clamp(1 - air / 650, .42, 1);
+    view.shadow.setDisplaySize(168 * shScale, 26 * (0.72 + 0.28 * shScale));
     const g = view.shield; g.clear();
     if (view.shieldImg) {
       const on = (f.blockPose || f.blockT > 0) && !f.ko;
@@ -914,7 +917,7 @@ export class FightScene extends Phaser.Scene {
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=2.3.0";
+      vid.src = (src || this.stage?.video || "") + "?v=2.3.4";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
