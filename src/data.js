@@ -26,11 +26,11 @@ export const ANIM_SEQUENCES = {
 export const CHARS = [
   { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
-    accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
+    accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.06, jump:.93, maxHp:106,
     portrait:"assets/portraits/sciascillo-v9.png", faceCrop:{x:165,y:0,w:220,h:240}, eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v3.mp3", },
   { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
-    accent:0xff2233, accentCss:"#ff2233", scale:0.91, speed:1.13, power:.96, jump:1.09, maxHp:96,
+    accent:0xff2233, accentCss:"#ff2233", scale:0.91, speed:1.13, power:.96, jump:1.09, maxHp:100,
     portrait:"assets/portraits/bass-v5.png", faceCrop:{x:190,y:0,w:220,h:240}, eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3", },
   { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della colonia", quote:"Brucia. Come i tuoi piani.",
@@ -160,7 +160,7 @@ export const ATK = {
   retreatpunch: { dur:.34, from:.07, to:.22, range:232, dmg:6,  hitY:210, advance:-70 },
   airpunch:     { dur:.34, from:.09, to:.22, range:186, dmg:6,  hitY:228 },
   airkick:      { dur:.44, from:.14, to:.30, range:214, dmg:9,  hitY:185 },
-  throw:        { dur:.55, from:.10, to:.30, range:190, dmg:12, hitY:190, advance:300 },
+  throw:        { dur:.55, from:.15, to:.30, range:165, dmg:12, hitY:190, advance:300 },
   special:      { dur:.64, from:.32, to:.32, range:0,   dmg:13, hitY:215 },
   super:        { dur:.95, from:.42, to:.42, range:0,   dmg:22, hitY:215 },
 };
@@ -169,10 +169,14 @@ export const ATK = {
 // dedicata in ANIM_SEQUENCES. L'alias resta solo per il fallback legacy.
 
 export const DIFFICULTY = {
-  facile:   { label:"Facile",   react:.30, chain:.18, aggression:.45, dmgTaken:1.1, dmgDealt:.75, maxChain:1 },
-  normale:  { label:"Normale",  react:.42, chain:.22, aggression:.55, dmgTaken:1.0, dmgDealt:.82, maxChain:2 },
+  facile:   { label:"Facile",   react:.30, chain:.18, aggression:.55, dmgTaken:1.1, dmgDealt:.75, maxChain:1 },
+  normale:  { label:"Normale",  react:.42, chain:.22, aggression:.7, dmgTaken:1.0, dmgDealt:.82, maxChain:2 },
   difficile:{ label:"Difficile",react:.62, chain:.75, aggression:1.1, dmgTaken:.92, dmgDealt:1.0, maxChain:3 },
 };
+
+/** Costo energia speciale: Enigmimmo/Ciel pagano meno, rendimento minore. */
+export const specialCost = c => ["enigmimmo", "ciel"].includes(c?.id) ? 20 : 25;
+export const SUPER_COST = 50;
 
 /** Danno totale potenziale speciale/super per personaggio (bilanciamento). */
 export const PROJ_DAMAGE = {
@@ -180,6 +184,6 @@ export const PROJ_DAMAGE = {
   bass:       { special: 15,    super: 25 },
   zechs:      { special: 16,    super: 26 },
   momo:       { special: 2 + 10, super: 2 + 12 + 12 },
-  enigmimmo:  { special: 1,     super: 8 },
-  ciel:       { special: 6,     super: 10 },
+  enigmimmo:  { special: 1,     super: 14 },
+  ciel:       { special: 10,    super: 18 },
 };

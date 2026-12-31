@@ -73,7 +73,7 @@ export const ADVANCE_DECAY = .004;
 
 /** Parata perfetta: tocco indietro appena prima dell'impatto, una volta sola. */
 export function isPerfectParry(def, now) {
-  return def.blocking && def.backTapAt !== undefined && now - def.backTapAt <= .12 && !def.parryUsed;
+  return def.blocking && def.backTapAt !== undefined && now - def.backTapAt <= .08 && !def.parryUsed;
 }
 
 /** Stordimento: accumulo con decadimento temporale, non cumulativo per sempre. */
@@ -81,5 +81,14 @@ export function updateDizzyMeter(def, dt) {
   if (def.dizzyT <= 0) def.dmgWindow = Math.max(0, def.dmgWindow - 6 * dt);
 }
 export function shouldDizzy(def, realDamage) {
-  return def.hp > 0 && (realDamage >= 18 || def.dmgWindow >= 42);
+  // Niente stun da singola super: conta solo l'accumulo nella finestra,
+  // uguale per mosse multi-hit e a colpo singolo.
+  return def.hp > 0 && def.dmgWindow >= 42;
+}
+/** Chip damage in parata: zero sui leggeri normali, solo heavy/special/super. */
+export const LIGHT_KINDS = new Set(["punch","punch2","punch3","cpunch","cpunch2","retreatpunch","airpunch"]);
+export function chipDamage(dmg, kind) {
+  if (LIGHT_KINDS.has(kind)) return 0;
+  const chip = Math.round(dmg * .12);
+  return dmg >= 8 ? Math.max(1, chip) : chip;
 }
