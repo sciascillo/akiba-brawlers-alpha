@@ -38,7 +38,7 @@ export const CHARS = [
     portrait:"assets/portraits/zechs-v5.png", faceCrop:{x:215,y:0,w:220,h:240}, eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs-v135.mp3", },
   { id:"momo", unlocked:true, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
-    accent:0x37d67a, accentCss:"#37d67a", scale:0.89, speed:1.02, power:1.05, jump:1.0, maxHp:104,
+    accent:0x37d67a, accentCss:"#37d67a", scale:0.98, speed:1.02, power:1.05, jump:1.0, maxHp:104,
     portrait:"assets/portraits/momo-v7.png", faceCrop:{x:225,y:0,w:220,h:240}, eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3", },
   { id:"enigmimmo", unlocked:true, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
@@ -46,7 +46,7 @@ export const CHARS = [
     portrait:"assets/portraits/enigmimmo-v7.png", faceCrop:{x:195,y:0,w:220,h:240}, eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3", },
   { id:"ciel", unlocked:true, name:"Ciel", title:"La segreta", desc:"Capelli blu, fiamme viola e un gattone.",
     special:"Nobu!", super:"Nobu, pensaci tu", quote:"Nobu, pensaci tu.",
-    accent:0x7a5cff, accentCss:"#7a5cff", scale:0.91, speed:1.08, power:1.02, jump:1.06, maxHp:102,
+    accent:0x7a5cff, accentCss:"#7a5cff", scale:0.96, speed:1.08, power:1.02, jump:1.06, maxHp:102,
     portrait:"assets/portraits/ciel-v1.png", faceCrop:{x:235,y:0,w:220,h:240}, eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3", },
 ];
 
@@ -95,17 +95,17 @@ export const STAGES = [
   // Francesco (braciere/fumo, ciliegi/petali, gente alle bancarelle,
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
   // bambino visibile nel canvas 1280x720 senza deformare la scena.
-  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"ASAKUSA • TOKYO", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.18, groundY:612, stageY:-38, fg:"assets/stages/sensoji-fg.png", focusX:1, rain:0, tint:0xffffff },
+  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"ASAKUSA • TOKYO", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.18, groundY:596, stageY:-38, fg:"assets/stages/sensoji-fg.png", focusX:1, rain:0, tint:0xffffff },
   // Odaiba - Diver City: video-loop con folla e Gundam che si
   // trasforma davanti al Diver City, senza audio. Stage alzato
-  // (stageY -50, zoom 1.07) e groundY 676: i piedi stanno quasi
-  // al bordo inferiore, sul selciato in primo piano, non in alto davanti alle siepi.
-  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"ODAIBA • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", groundY:612, stageY:-58, stageZoom:1.06, fg:"assets/stages/odaiba-fg.png", rain:0, tint:0xffffff },
+  // (stageY -58, zoom 1.06) e groundY 648: i piedi stanno sul
+  // selciato in primo piano, non in alto davanti alle siepi.
+  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"ODAIBA • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", groundY:648, stageY:-58, stageZoom:1.06, fg:"assets/stages/odaiba-fg.png", rain:0, tint:0xffffff },
   // Training Room: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e
   // automatica in modalità Training (niente scelta del livello).
-  { id:"training-room", unlocked:true, hidden:false, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", groundY:612, fg:"assets/stages/training-room-fg.png", rain:0, tint:0xffffff },
+  { id:"training-room", unlocked:true, hidden:false, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", groundY:620, fg:"assets/stages/training-room-fg.png", rain:0, tint:0xffffff },
 ];
 
 // I 4 stage reali sono tutti visibili, sbloccati e selezionabili.

@@ -16,6 +16,15 @@ let AC = null, master = null;
 export const audioState = { muted: false, track: null, voice: null, suspended: false };
 
 const BGM_VOLUME = .16;
+// Livelli (bugfix v2.3): master SFX più basso e compressore usato
+// come limiter, voce annunciatore un filo sotto il massimo, BGM
+// abbassata (ducking) mentre parla l'annunciatore.
+export const MASTER_VOLUME = .35;
+export const VOICE_VOLUME = .75;
+export const BGM_DUCK_VOLUME = .06;
+export const LIMITER = { threshold: -12, ratio: 12, attack: .003, release: .25, knee: 0 };
+let voiceDucked = false; // BGM abbassata per una voce in riproduzione
+const bgmTarget = () => voiceDucked ? BGM_DUCK_VOLUME : BGM_VOLUME;
 const hasAudio = typeof Audio !== "undefined";
 const decks = hasAudio ? [new Audio(), new Audio()] : [];
 let activeDeck = 0;
@@ -34,7 +43,9 @@ function fadeDeck(el, to, ms, token, onDone) {
   const step = () => {
     if (token !== fadeToken) return; // un fade più nuovo ha preso il posto
     const k = ms <= 0 ? 1 : Math.min(1, (Date.now() - t0) / ms);
-    el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+    let v = Math.max(0, Math.min(1, from + (to - from) * k));
+    if (voiceDucked && el === decks[activeDeck]) v = Math.min(v, BGM_DUCK_VOLUME);
+    el.volume = v;
     if (k < 1) fadeTimer = setTimeout(step, 40);
     else if (onDone) onDone();
   };
@@ -70,12 +81,12 @@ export function playTrack(src) {
   newDeck.volume = 0;
   if (canPlay()) {
     tryPlay(newDeck);
-    fadeDeck(newDeck, BGM_VOLUME, 650, token);
+    fadeDeck(newDeck, bgmTarget(), 650, token);
     fadeDeck(oldDeck, 0, 450, token, () => { oldDeck.pause(); oldDeck.removeAttribute("src"); oldDeck.load(); });
   } else {
     // In pausa/muto/scheda nascosta: prepara la traccia senza farla partire.
     oldDeck.pause(); oldDeck.removeAttribute("src"); oldDeck.load(); oldDeck.volume = 0;
-    newDeck.volume = BGM_VOLUME;
+    newDeck.volume = bgmTarget();
   }
 }
 
@@ -92,7 +103,7 @@ export function resumeBgm() {
   audioState.suspended = hiddenSuspended;
   if (!canPlay()) return;
   const deck = decks[activeDeck];
-  if (currentTrack && deck.src) { deck.volume = BGM_VOLUME; tryPlay(deck); }
+  if (currentTrack && deck.src) { deck.volume = bgmTarget(); tryPlay(deck); }
   if (currentVoiceEl && currentVoiceEl.paused && !currentVoiceEl.ended) tryPlay(currentVoiceEl);
   else playNextVoice();
 }
@@ -116,12 +127,32 @@ const VOICE_NAMES = ["round1","round2","round3","fight","ko","tempo","versus","t
 // in competizione col caricamento iniziale (v1.2.2).
 function voiceEl(n) {
   if (!hasAudio || !VOICE_NAMES.includes(n)) return null;
-  if (!VOICES[n]) { const a = new Audio(`assets/voci/${n}.mp3`); a.preload = "auto"; a.volume = .9; VOICES[n] = a; }
+  if (!VOICES[n]) { const a = new Audio(`assets/voci/${n}.mp3`); a.preload = "auto"; a.volume = VOICE_VOLUME; VOICES[n] = a; }
   return VOICES[n];
 }
 let currentVoiceName = null, currentVoiceEl = null;
 const voiceQueue = [];
 let voiceTimer = null;
+
+/** Ducking BGM durante la voce: abbassa subito il deck attivo
+ *  (il crossfade in corso è cappato in fadeDeck). */
+function duckBgm() {
+  voiceDucked = true;
+  const deck = decks[activeDeck];
+  if (deck) deck.volume = Math.min(deck.volume, BGM_DUCK_VOLUME);
+}
+/** Ripristina la BGM a voce finita/fermata. Completa anche un
+ *  eventuale crossfade in corso (vecchio deck fermato: mai due
+ *  musiche insieme) invece di lasciarlo a metà. No-op se non ducked. */
+function restoreBgm() {
+  if (!voiceDucked) return;
+  voiceDucked = false;
+  fadeToken++; if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = null; }
+  decks.forEach((d, i) => {
+    if (i === activeDeck) d.volume = BGM_VOLUME;
+    else { d.pause(); d.volume = 0; }
+  });
+}
 
 function playNextVoice() {
   if (currentVoiceEl || !voiceQueue.length || !canPlay()) return;
@@ -130,15 +161,17 @@ function playNextVoice() {
   if (!a) { playNextVoice(); return; }
   currentVoiceName = n; currentVoiceEl = a;
   audioState.voice = n;
-  a.onended = () => {
+  a.volume = VOICE_VOLUME;
+  const done = () => {
     if (currentVoiceEl === a) { currentVoiceEl = null; currentVoiceName = null; audioState.voice = null; }
+    // Coda vuota: BGM di nuovo piena. Altra voce in coda: resta ducked.
+    if (!voiceQueue.length) restoreBgm();
     playNextVoice();
   };
+  a.onended = done;
   try { a.currentTime = 0; } catch (e) {}
-  a.play().catch(() => {
-    if (currentVoiceEl === a) { currentVoiceEl = null; currentVoiceName = null; audioState.voice = null; }
-    playNextVoice();
-  });
+  duckBgm();
+  a.play().catch(done);
 }
 
 export function voice(n) {
@@ -155,6 +188,7 @@ export function voice(n) {
 /** Ferma voce corrente e coda (uscita al menu, cambio contesto). */
 export function stopVoices() {
   voiceQueue.length = 0;
+  restoreBgm();
   if (voiceTimer) { clearTimeout(voiceTimer); voiceTimer = null; }
   if (currentVoiceEl) {
     currentVoiceEl.onended = null;
@@ -171,8 +205,13 @@ export function audioInit() {
   else {
     try {
       AC = new (window.AudioContext || window.webkitAudioContext)();
-      master = AC.createGain(); master.gain.value = audioState.muted ? 0 : .5;
+      master = AC.createGain(); master.gain.value = audioState.muted ? 0 : MASTER_VOLUME;
       const comp = AC.createDynamicsCompressor();
+      comp.threshold.value = LIMITER.threshold;
+      comp.ratio.value = LIMITER.ratio;
+      comp.attack.value = LIMITER.attack;
+      comp.release.value = LIMITER.release;
+      comp.knee.value = LIMITER.knee;
       master.connect(comp); comp.connect(AC.destination);
     } catch (e) {}
   }
@@ -183,7 +222,7 @@ export function audioInit() {
 export function toggleMute() {
   audioState.muted = !audioState.muted;
   for (const d of decks) d.muted = audioState.muted;
-  if (master) master.gain.value = audioState.muted ? 0 : .5;
+  if (master) master.gain.value = audioState.muted ? 0 : MASTER_VOLUME;
   if (audioState.muted) stopVoices(); // niente voci che finiscono da mute
   else if (!gameSuspended && !hiddenSuspended) resumeBgm(); // in pausa resta in pausa
   return audioState.muted;

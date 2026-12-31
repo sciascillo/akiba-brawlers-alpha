@@ -60,6 +60,17 @@ export function pushback(kind) {
   return 260;
 }
 
+/** Portata effettiva melee: ~30px in meno della range nominale, cosi'
+ *  il colpo non connette a vuoto oltre il bordo del difensore. */
+export const MELEE_RANGE_TRIM = 30;
+export const effectiveRange = atk => Math.max(0, (atk?.range || 0) - MELEE_RANGE_TRIM);
+/** Punto d'impatto melee: bordo del difensore rivolto all'attaccante. */
+export const meleeHitX = (att, def) => def.x - att.facing * 40;
+/** Decadimenti vx (base esponenziale al secondo): corti, anti-pattinamento.
+ *  Pushback/blockstun e advance degli attacchi si fermano prima. */
+export const PUSHBACK_DECAY = .00002;
+export const ADVANCE_DECAY = .004;
+
 /** Parata perfetta: tocco indietro appena prima dell'impatto, una volta sola. */
 export function isPerfectParry(def, now) {
   return def.blocking && def.backTapAt !== undefined && now - def.backTapAt <= .12 && !def.parryUsed;

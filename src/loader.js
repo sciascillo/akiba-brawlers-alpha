@@ -56,8 +56,24 @@ export function updateLoading(pct, label) {
   const els = loadingEls();
   if (!els) return;
   const v = Math.max(0, Math.min(1, pct || 0));
-  if (els.bar) els.bar.style.width = Math.round(v * 100) + "%";
-  if (els.pct) els.pct.textContent = Math.round(v * 100) + "%";
+  if (v > 0) {
+    // Progresso reale arrivato: via l'animazione indeterminata,
+    // da qui in poi barra/percentuale vere come prima.
+    if (els.bar) {
+      els.bar.classList?.remove("aba-indeterminate");
+      els.bar.style.width = Math.round(v * 100) + "%";
+    }
+    if (els.pct) els.pct.textContent = Math.round(v * 100) + "%";
+  } else {
+    // Nessun progresso reale ancora (Phaser/font in avvio o preload
+    // appena partito): barra animata indeterminata via CSS invece
+    // di uno 0% fermo che sembra bloccato.
+    if (els.bar) {
+      els.bar.classList?.add("aba-indeterminate");
+      els.bar.style.width = "";
+    }
+    if (els.pct) els.pct.textContent = "…";
+  }
   if (label && els.status) els.status.textContent = label;
 }
 

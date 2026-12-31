@@ -6,18 +6,31 @@ export const P1 = { left:"KeyA", right:"KeyD", jump:"KeyW", crouch:"KeyS", punch
 export const P2 = { left:"ArrowLeft", right:"ArrowRight", jump:"ArrowUp", crouch:"ArrowDown", punch:"Comma",
   kick:"Period", special:"Slash", super:"Quote", throw:"KeyK", dash:"ShiftRight", taunt:"KeyL" };
 
-const keys = new Set(), pressed = new Set();
+const keys = new Set();
+// Pressed con generazione + timestamp: un pressed vale solo nella
+// generazione corrente (clearPressed la incrementa, es. a cambio
+// scena) e per un breve TTL. Così un tasto premuto durante una
+// transizione/preload non "attraversa" nella scena successiva e non
+// conferma/salta da solo; i tasti TENUTI (keys) non sono toccati.
+const pressed = new Map(); // code -> { gen, at }
+let pressedGen = 0;
+export const PRESSED_TTL_MS = 250;
+const nowMs = () => (typeof performance !== "undefined" && performance.now)
+  ? performance.now() : Date.now();
 const keySources = new Map(); // code -> Set di sorgenti (tastiera/pad): il rilascio di una non cancella l'altra
 export const touchState = {}; // code -> bool, scritto dai pulsanti touch in FightScene
 
 function setKey(code, down, source = "kb") {
   let srcs = keySources.get(code);
   if (!srcs) { srcs = new Set(); keySources.set(code, srcs); }
-  if (down) { if (!keys.has(code)) pressed.add(code); srcs.add(source); keys.add(code); }
+  if (down) {
+    if (!keys.has(code)) pressed.set(code, { gen: pressedGen, at: nowMs() });
+    srcs.add(source); keys.add(code);
+  }
   else { srcs.delete(source); if (srcs.size === 0) keys.delete(code); }
 }
 function clearAllInput() {
-  keys.clear(); pressed.clear(); keySources.clear();
+  keys.clear(); pressed.clear(); pressedGen++; keySources.clear();
   for (const k in touchState) touchState[k] = false;
   padPrev.forEach(p => { for (const k in p) p[k] = false; });
 }
@@ -33,20 +46,31 @@ export function installKeyboard() {
   window.addEventListener("blur", clearAllInput);
   document.addEventListener("visibilitychange", () => { if (document.hidden) clearAllInput(); });
 }
-export function wasPressed(code) { return pressed.has(code); }
-export function clearPressed() { pressed.clear(); }
+export function wasPressed(code) {
+  const p = pressed.get(code);
+  return !!p && p.gen === pressedGen && nowMs() - p.at <= PRESSED_TTL_MS;
+}
+/** Svuota i pressed e avanza la generazione: da chiamare a cambio
+ *  scena (main.js lo fa a ogni cambio di scena attiva) oltre che a
+ *  fine update come già fanno le scene.
+ *  Pulisce anche i flag touch "P" pendenti, stessa logica. */
+export function clearPressed() {
+  pressedGen++;
+  pressed.clear();
+  for (const k in touchState) if (k.endsWith("P")) touchState[k] = false;
+}
 
 /** Stato input umano per un giocatore: held + pressed (P) per ogni azione. */
 export function humanInput(map) {
   const o = {};
   for (const k in map) {
     o[k] = keys.has(map[k]) || !!touchState[map[k]];
-    o[k + "P"] = pressed.has(map[k]) || !!touchState[map[k] + "P"];
+    o[k + "P"] = wasPressed(map[k]) || !!touchState[map[k] + "P"];
   }
   if (map === P2) {
-    o.punchP = o.punchP || pressed.has("Numpad1");
-    o.kickP = o.kickP || pressed.has("Numpad2");
-    o.specialP = o.specialP || pressed.has("Numpad3");
+    o.punchP = o.punchP || wasPressed("Numpad1");
+    o.kickP = o.kickP || wasPressed("Numpad2");
+    o.specialP = o.specialP || wasPressed("Numpad3");
   }
   return o;
 }
