@@ -328,7 +328,7 @@ export class FightScene extends Phaser.Scene {
       spr.setScale(f.facing * f.c.scale * sx, f.c.scale * sy);
       spr.setRotation(lean);
     }
-    view.sprite.setTint(0xffffff); view.sprite.setAlpha(1);
+    view.sprite.setTint(mirror && f.c.id === "momo" ? 0x9fd8ff : 0xffffff); view.sprite.setAlpha(1);
     const charging = f.attack === "special" || f.attack === "super" || f.dashT > 0;
     // Flash colpo = overlay bianco (come principale), carica = alone accent
     // leggermente più grande: mai doppia sprite identica che lava i colori.
@@ -453,7 +453,7 @@ export class FightScene extends Phaser.Scene {
       duration: 420, ease: "Sine.easeOut", onComplete: () => s.destroy() });
   }
   floater(x, y, text, color = "#ffffff", size = 30) {
-    x = clamp(x, 110, W - 110); y = Math.max(96, y);
+    const m = Math.max(70, size * 2.2); x = clamp(x, m, W - m); y = clamp(y, 96, H - 90);
     const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: size + "px", fontStyle: "italic",
       color, stroke: "#000000", strokeThickness: 5 }).setOrigin(.5).setDepth(50);
     t.setScale(.6);
@@ -826,7 +826,7 @@ export class FightScene extends Phaser.Scene {
       const sx=i===0?91:W-91-354;
       this.segBar(g,sx,654,354,24,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,7);
       this.superLabels[i].setText((i===0?"P1":"P2")+" SUPER").setColor(full?"#ffb020":(i===0?"#ffb3ba":"#9fdcff"));
-      this.superMaxTexts[i].setColor(full?"#ffd21f":"#aeb9ca").setScale(full?1+.06*Math.sin(this.match.time*8):1);
+      this.superMaxTexts[i].setColor(full?"#ffd21f":"#5a6274").setAlpha(full?1:.18).setScale(full?1+.06*Math.sin(this.match.time*8):1);
       if(full&&!this.superFull[i])this.tweens.add({targets:this.superMaxTexts[i],scale:1.35,duration:150,yoyo:true,ease:"Back.easeOut"});
       this.superFull[i]=full;
       const combo=this.match.combo[i];
@@ -854,7 +854,7 @@ export class FightScene extends Phaser.Scene {
     this.timerText.setColor(lowTime?"#ff2233":"#ffffff");
     this.timerText.setScale(lowTime?1+.07*Math.sin(this.match.time*10):1);
     if(this.mode==="training")this.trainingText.setText(
-      `ALLENAMENTO — avversario fermo • B: hitbox ${this.showHitbox?"ON":"OFF"}\nUltima mossa: ${this.match.lastMove}\nCombo: ${this.match.combo[0]} colpi • Ultra 100% • Vita ricarica a zero`);
+      `ALLENAMENTO — avversario fermo • B: hitbox ${this.showHitbox?"ON":"OFF"}\nUltima mossa: ${this.match.lastMove}\nCombo: ${this.match.combo[0]} ${this.match.combo[0]===1?"colpo":"colpi"} • Ultra 100% • Vita ricarica a zero`);
     const hg=this.hitboxG;hg.clear();
     if(this.showHitbox&&this.mode==="training"){
       for(const f of this.match.fighters){

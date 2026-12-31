@@ -868,6 +868,11 @@ export class SelectScene extends Phaser.Scene {
       .setOrigin(0,.5).setDepth(6);
 
     this.confirmed = false;
+    // Hover solo dopo un vero movimento del puntatore in questa scena:
+    // al cambio step le card nuove sotto un mouse fermo emettono
+    // pointerover e rubavano il cursore (avversario = mirror forzato).
+    this.pointerMoved = false;
+    this.input.on("pointermove", () => { this.pointerMoved = true; });
     this.cursor = resolveCharIdx(this.registry.get("chosen")[mode === "arcade" ? 0 : this.step]);
     this.cards = [];
     CHARS.forEach((c, i) => {
@@ -897,7 +902,7 @@ export class SelectScene extends Phaser.Scene {
       const tag = this.add.text(x - 24, y - 58, "", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "18px",
         color: "#ffffff", backgroundColor: "#d90429", padding: { x: 7, y: 2 },
         stroke: "#000", strokeThickness: 3 }).setOrigin(.5).setDepth(8).setVisible(false);
-      bg.on("pointerover", () => { if (this.cursor !== i) { this.cursor = i; this.refresh(); } });
+      bg.on("pointerover", () => { if (this.pointerMoved && this.cursor !== i) { this.cursor = i; this.refresh(); } });
       bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.refresh(); this.confirm(); });
       this.cards.push({ bg, frame, cardImg, tag, parts: [bg, img, nameT, cardImg].filter(Boolean), locked,
         shaking: false, x, y });
@@ -1030,7 +1035,7 @@ export class SelectScene extends Phaser.Scene {
     if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = (c + CHARS.length - 1) % CHARS.length;
     if (c !== this.cursor) { this.cursor = c; sfx.select(); this.refresh(); }
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
-    if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirm(); }
+    if (wasPressed("Enter") || wasPressed("Space") || wasPressed("KeyF")) { audioInit(); this.confirm(); }
     if (wasPressed("Escape")) this.back();
     clearPressed();
   }
@@ -1370,6 +1375,13 @@ export class VersusScene extends Phaser.Scene {
   }
 }
 
+export function matchEndTitle(mode, winnerSide, name, arcadeWon = false) {
+  const n = name.toUpperCase();
+  if (arcadeWon) return `${n} CAMPIONE!`;
+  if (mode === "cpucpu") return `CPU${winnerSide + 1} — ${n} VINCE!`;
+  if (mode === "2p") return `P${winnerSide + 1} — ${n} VINCE!`;
+  return winnerSide === 0 ? `YOU WIN — ${n} VINCE!` : `YOU LOSE — ${n} VINCE!`;
+}
 export class MatchEndScene extends Phaser.Scene {
   constructor() { super("MatchEnd"); }
   preload() {
@@ -1391,13 +1403,17 @@ export class MatchEndScene extends Phaser.Scene {
     this.add.rectangle(W/2, 172, W, 8, 0xe1061b);
     const arcadeWon = mode0 === "arcade" && winnerSide === 0 && arcade0 && arcade0.step >= arcade0.order.length - 1;
     slashTitle(this, W/2, 214, "RISULTATI INCONTRO", 46);
-    const hero = fitImage(this, 300, 486, "hero-" + w.id, 390, 390);
+    const hero = fitImage(this, 300, 428, "hero-" + w.id, 340, 300);
     if (hero) hero.setDepth(5);
-    v2img(this, 300, 560, "you-win", 380, 162, 6); codePlate(this, 300, 642, 430, 58, { selected: true }).setDepth(6);
-    const winT = this.add.text(300, 642, arcadeWon ? `${w.name.toUpperCase()} CAMPIONE!` : `${w.name.toUpperCase()} VINCE!`,
+    this.resultHero = hero;
+    const playerWon = arcadeWon || (!["cpucpu", "2p"].includes(mode0) && winnerSide === 0);
+    if (playerWon) v2img(this, 300, 556, "you-win", 320, 136, 6);
+    codePlate(this, 300, 642, 430, 58, { selected: true }).setDepth(6);
+    const winT = this.add.text(300, 642, matchEndTitle(mode0, winnerSide, w.name, arcadeWon),
       { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "42px", fontStyle: "italic", color: "#fff",
         stroke: "#5a0a12", strokeThickness: 7 }).setOrigin(.5).setDepth(7);
     if (winT.width > 400) winT.setScale(400 / winT.width);
+    this.resultTitle = winT;
     codePanel(this, 900, 356, 560, 190, 0xffb020, .96).setDepth(4);
     this.add.text(900, 292, `“${w.quote}”`, { fontFamily: FONT_UI, padding: { x: 10, y: 4 }, fontSize: "23px",
       fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: 500 },
