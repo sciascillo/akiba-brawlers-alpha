@@ -150,7 +150,11 @@ export const BOOT_MENU = [];
 
 export function queueBootAssets(scene) {
   let n = queueImage(scene, "logo-brawlers", "assets/menu/logo-brawlers.webp") + queueV2(scene, "boot");
-  n += queueImage(scene, "stage-akihabara", "assets/stages/akihabara-new-poster.jpg");
+  // Poster dei 3 stage a rotazione sfondo Start/Menu (mai Training).
+  for (const id of ["akihabara", "sensoji", "odaiba"]) {
+    const st = STAGES.find(s => s.id === id);
+    if (st?.file) n += queueImage(scene, "stage-" + id, st.file);
+  }
   return n;
 }
 
