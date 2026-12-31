@@ -289,37 +289,103 @@ export function posterBg(scene, idx, opts = {}) {
   return img;
 }
 
+// Sfondi Start/Menu: rotazione casuale tra i livelli (mai Training
+// Room, decisione di Francesco). Solo sfondo: layout/testi intatti.
+export const MENU_BG_STAGE_IDS = ["akihabara", "sensoji", "odaiba"];
+export const MENU_BG_STAGES = STAGES.filter(st => MENU_BG_STAGE_IDS.includes(st.id));
+export const MENU_BG_ROTATE_MS = 9000;
+export function menuBgStartIndex(rand = Math.random) {
+  return Math.min(MENU_BG_STAGES.length - 1,
+    Math.floor(rand() * MENU_BG_STAGES.length));
+}
+export function nextMenuBgIndex(current, rand = Math.random) {
+  const others = MENU_BG_STAGES.map((_, i) => i).filter(i => i !== current);
+  if (!others.length) return 0;
+  return others[Math.min(others.length - 1, Math.floor(rand() * others.length))];
+}
 export function liveAkihabaraBg(scene){
   scene.cameras.main.setBackgroundColor("rgba(0,0,0,0)");
+  let idx = menuBgStartIndex();
   let poster=null;
-  if(hasTex(scene,"stage-akihabara")){
-    poster=scene.add.image(W/2,H/2,"stage-akihabara");
-    poster.setScale(Math.max(W/poster.width,H/poster.height)).setDepth(0);
-  }
+  const showPoster = () => {
+    const key = "stage-" + MENU_BG_STAGES[idx].id;
+    if (!hasTex(scene, key)) return;
+    if (!poster) poster = scene.add.image(W/2, H/2, key).setDepth(0);
+    else poster.setTexture(key);
+    poster.setScale(Math.max(W/poster.width, H/poster.height));
+  };
+  showPoster();
   try{
     document.querySelectorAll(".v2-menu-video").forEach(e=>e.remove());
     const canvas=scene.game.canvas,parent=canvas.parentElement;
-    const vid=document.createElement("video");vid.className="stage-video v2-menu-video";
-    vid.src="assets/stages/akihabara-new-loop.mp4?v=2.3.0";vid.muted=true;vid.loop=true;vid.autoplay=true;vid.playsInline=true;
-    vid.style.objectFit="cover";
-    const sync=()=>{if(!vid.isConnected)return;
+    const makeVideo = () => {
+      const vid=document.createElement("video");
+      vid.className="stage-video v2-menu-video";
+      vid.muted=true;vid.loop=true;vid.playsInline=true;vid.preload="auto";
+      vid.style.objectFit="cover";
+      vid.style.opacity="0";
+      vid.style.transition="opacity 1.2s ease";
+      parent.appendChild(vid);
+      return vid;
+    };
+    const vids=[makeVideo(), makeVideo()];
+    let active=0, following=nextMenuBgIndex(idx), timer=null, dead=false;
+    const loadInto=(vid, stageIdx)=>{
+      const st=MENU_BG_STAGES[stageIdx];
+      vid.dataset.stage=st.id;
+      vid.poster=st.file;
+      vid.src=st.video+"?v=2.3.0";
+    };
+    const sync=()=>{for(const vid of vids){if(!vid.isConnected)continue;
       const r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect();
       vid.style.left=(r.left-pr.left)+"px";vid.style.top=(r.top-pr.top)+"px";
-      vid.style.width=r.width+"px";vid.style.height=r.height+"px";};
+      vid.style.width=r.width+"px";vid.style.height=r.height+"px";}};
     // Fullscreen/resize Phaser: il canvas cambia dopo l'evento, quindi
     // sync immediato + due ritardati per agganciare la misura finale.
     const syncSoon=()=>{sync();setTimeout(sync,60);setTimeout(sync,280);};
-    parent.appendChild(vid);sync();
+    loadInto(vids[0], idx);
+    loadInto(vids[1], following); // precarico prossimo, non bloccante
+    sync();
     window.addEventListener("resize",syncSoon);
     document.addEventListener("fullscreenchange",syncSoon);
     scene.scale?.on?.("resize",syncSoon);
-    vid.addEventListener("playing",()=>{ if(poster){poster.destroy();poster=null;} },{once:true});
-    vid.play?.().catch(()=>{});
+    vids[0].addEventListener("playing",()=>{
+      if(dead) return;
+      vids[0].style.opacity="1";
+      if(poster){poster.destroy();poster=null;}
+    },{once:true});
+    vids[0].play?.().catch(()=>{});
+    const rotate=()=>{
+      if(dead) return;
+      const incoming=1-active, outgoing=active;
+      idx=following;
+      // Fallback coerente: vid.poster dello stage entrante, dentro
+      // l'elemento che fa crossfade (niente poster canvas opaco sopra).
+      const startFade=()=>{
+        if(dead) return;
+        vids[incoming].style.opacity="1";
+        vids[outgoing].style.opacity="0";
+        if(poster){poster.destroy();poster=null;}
+        setTimeout(()=>{ if(!dead) vids[outgoing].pause?.(); },1300);
+      };
+      vids[incoming].addEventListener("playing",startFade,{once:true});
+      vids[incoming].play?.().catch(()=>{});
+      active=incoming;
+      following=nextMenuBgIndex(idx);
+      // Precarica il successivo nel video appena uscito, dopo il fade.
+      setTimeout(()=>{ if(!dead) loadInto(vids[outgoing], following); },1400);
+    };
+    timer=setInterval(rotate, MENU_BG_ROTATE_MS);
+    scene.__menuBg={ stageIds: MENU_BG_STAGES.map(st=>st.id),
+      current: ()=>MENU_BG_STAGES[idx].id, rotate };
     scene.events.once("shutdown",()=>{
+      dead=true;
+      if(timer) clearInterval(timer);
       window.removeEventListener("resize",syncSoon);
       document.removeEventListener("fullscreenchange",syncSoon);
       scene.scale?.off?.("resize",syncSoon);
-      vid.remove();
+      for(const vid of vids){ vid.pause?.(); vid.remove(); }
+      scene.__menuBg=null;
     });
   }catch(e){console.warn("[ABA v2] video menu",e);}
   const g=scene.add.graphics().setDepth(1);
