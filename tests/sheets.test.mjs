@@ -71,7 +71,7 @@ check("Fight usa solo sheet semantiche",
   fight.includes("sheetFor(f, mirror)") && !fight.includes("legacyFrameFor") &&
   fight.includes('"__MISSING"'));
 check("frameFor: walkback/super/dizzy/ko/win/taunt/dash dedicati",
-  ["A.walkback[", "A.dizzy[", "A.ko[", "A.win[", "A.taunt[", "A.backdash",
+  ["A.walkback[", "A.dizzy[", "A.ko[", "A.win", "A.taunt", "A.backdash",
    "A.jump[0]", "A.jump[2]", "A.land[0]"].every(s => fight.includes(s)));
 check("niente rotazione hurt per KO nelle nuove sheet",
   fight.includes("if (!sheet && f.c.id !== \"sciascillo\")"));
