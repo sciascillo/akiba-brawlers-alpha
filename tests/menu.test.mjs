@@ -94,13 +94,14 @@ for (const label of ["ARCADE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
 check("menu principale 6 placche concept in colonna centrale",
   menu.includes("columns: 1") && !menu.includes("columns: 2") &&
   menu.includes("drawCodePlate") && menu.includes("liveAkihabaraBg"));
-check("selezione SFV: hero sx, scheda, card volti, passo avversario",
-  menu.includes("cornice-hero-clean") && menu.includes('v2img(this, 900, 252, "scheda-clean", 620, 408') &&
+check("selezione v2.3.6: griglia hero/scheda/card, cornici pulite a codice",
+  menu.includes("codePanel(this,236,353,400,534") && menu.includes("codePanel(this,850,222,788,272") &&
+  !menu.slice(menu.indexOf("export class SelectScene"), menu.indexOf("export class StageSelectScene")).includes("cornice-hero-clean") &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
 check("card selezione miniature nuove thumb con banda nome separata",
-  menu.includes('"thumb-" + c.id') && menu.includes("setDisplaySize(100, 125)") &&
-  menu.includes("fillRect(card.x - 50, card.y + 45, 100, 35)") &&
-  menu.includes("y - 80"));
+  menu.includes('"thumb-" + c.id') && menu.includes("setDisplaySize(116, 136)") &&
+  menu.includes("fillRect(card.x - 58, card.y + 44, 116, 48)") &&
+  menu.includes("y - 92"));
 check("card selezione primo piano volto faceCrop v2 fallback",
   (read("src/data.js").match(/faceCrop:\{x:/g) || []).length === 6 &&
   loader.includes("c.faceCrop") && menu.includes("c.faceCrop"));
@@ -114,20 +115,20 @@ check("Versus: timer/watchdog/skip con gate asset+minimo 2,6s",
   menu.includes("this.load.once(\"complete\"") &&
   !menu.includes("queueVersusAssets(this"));
 // --- Bugfix v2.3: scheda/OPTIONS/tag/layout/bg/aba-menu ---
-check("scheda: barre allineate cornici asset, fondo opaco, valori a destra",
-  menu.includes("const STAT_Y = [149, 206, 264, 321]") &&
-  menu.includes("x: 792, y, w: 324") &&
-  menu.includes("g.fillRect(x - 5, y - 13, w + 10, 26)") &&
-  menu.includes("this.add.text(1156, y, lab") &&
-  menu.includes("}).setOrigin(1,.5).setDepth(6)"));
-check("speciale/super due righe nella zona viola, niente invasione card",
-  menu.includes("specialPanel.fillRect(792, 352, 356, 52)") &&
+check("scheda v2.3.6: font Francesco, valori dentro pannello, barre larghe",
+  menu.includes("const STAT_Y = [152, 194, 236, 278]") &&
+  menu.includes("x: 680, y, w: 460") &&
+  menu.includes("this.add.text(1208,y") &&
+  menu.includes("fontFamily:FONT") );
+check("speciale/super integrati nella scheda v2.3.6",
+  menu.includes("sp.lineBetween(484,306,1216,306)") &&
   menu.includes("`SPECIALE: ${c.special}\\nSUPER: ${c.super}`") &&
   !menu.includes("640, 452"));
-check("descrizione Select separata da hint, depth sopra",
-  menu.includes("codePlate(this, 872, 640, 668, 34") &&
-  menu.includes("this.infoText = this.add.text(872, 640") &&
-  menu.includes('"hint-frecce", 220, 44, 8'));
+check("descrizione Select comoda e hint unico italiano v2.3.6",
+  menu.includes("codePlate(this, 850, 590, 788, 52") &&
+  menu.includes("this.infoText = this.add.text(850, 590") &&
+  menu.includes("FRECCE: SCEGLI") &&
+  !menu.slice(menu.indexOf("export class SelectScene"), menu.indexOf("export class StageSelectScene")).includes("hint-frecce"));
 check("OPTIONS highlight reale + baseScale + righe non sovrapposte",
   menu.includes("r.rowPlate?.setSelected(on)") &&
   menu.includes('"v2-placca-selezionata-clean"') &&
@@ -140,9 +141,9 @@ check("OPTIONS nasconde desc/footer e li ripristina",
 check("tag CPU1/CPU2 coerenti hero/card/VS, tag card dentro griglia",
   menu.includes("export function sideTagLabel(mode, step)") &&
   menu.includes('if (mode === "cpucpu") return step === 0 ? "CPU1" : "CPU2"') &&
-  menu.includes("drawSideTag(this, 112, 132") &&
+  menu.includes("drawSideTag(this, 104, 112") &&
   menu.includes("sideTagLabel(this.registry.get(\"mode\"), side)") &&
-  menu.includes("const tag = this.add.text(x - 24, y - 80"));
+  menu.includes("const tag = this.add.text(x - 34, y - 92"));
 check("nome card due righe, desc menu 24px, footer 20px",
   menu.includes('const cardName = c.name.replace(" ", "\\n")') &&
   menu.includes('fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center"') &&
@@ -323,13 +324,13 @@ check("Select CPU VS CPU: tag hero CPU2, card CPU2/CPU1, nome Momo due righe",
   selCpu.cards[3].tag.text === "CPU2" &&
   selCpu.cards[0].tag.text === "CPU1" &&
   selCpu.cards[3].parts.some(p => p.text === "Momo\nGunplagirl"));
-check("Select scheda: barre y asset, valori x1156, speciale due righe y378",
-  selCpu.statBars.map(b => b.y).join() === "149,206,264,321" &&
-  selCpu.statBars.every(b => b.x === 792 && b.w === 324) &&
-  selCpu.statLabels.every(l => l.x === 1156) &&
-  selCpu.specialText.y === 378 &&
+check("Select scheda v2.3.6: barre/valori/speciale nella griglia",
+  selCpu.statBars.map(b => b.y).join() === "152,194,236,278" &&
+  selCpu.statBars.every(b => b.x === 680 && b.w === 460) &&
+  selCpu.statValues.every(l => l.x === 1208) &&
+  selCpu.specialText.y === 332 &&
   selCpu.specialText.text === "SPECIALE: Renault FT\nSUPER: Sbarramento totale" &&
-  selCpu.infoText.y === 640);
+  selCpu.infoText.y === 590);
 const selMenu = new scenes.SelectScene(); selMenu.init({ step: 0 });
 selMenu.registry.set("difficulty", "difficile"); selMenu.create();
 dispatchWindow("aba-menu");
