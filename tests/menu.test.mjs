@@ -94,7 +94,7 @@ for (const label of ["ARCADE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
 check("menu principale 6 placche concept in colonna centrale",
   menu.includes("columns: 1") && !menu.includes("columns: 2") &&
   menu.includes("drawCodePlate") && menu.includes("liveAkihabaraBg"));
-check("selezione v2.3.6: griglia hero/scheda/card, cornici pulite a codice",
+check("selezione v2.3.7: griglia hero/scheda/card, cornici pulite a codice",
   menu.includes("codePanel(this,236,353,400,534") && menu.includes("codePanel(this,850,222,788,272") &&
   !menu.slice(menu.indexOf("export class SelectScene"), menu.indexOf("export class StageSelectScene")).includes("cornice-hero-clean") &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
@@ -115,16 +115,16 @@ check("Versus: timer/watchdog/skip con gate asset+minimo 2,6s",
   menu.includes("this.load.once(\"complete\"") &&
   !menu.includes("queueVersusAssets(this"));
 // --- Bugfix v2.3: scheda/OPTIONS/tag/layout/bg/aba-menu ---
-check("scheda v2.3.6: font Francesco, valori dentro pannello, barre larghe",
+check("scheda v2.3.7: font Francesco, valori dentro pannello, barre larghe",
   menu.includes("const STAT_Y = [152, 194, 236, 278]") &&
   menu.includes("x: 680, y, w: 460") &&
   menu.includes("this.add.text(1208,y") &&
   menu.includes("fontFamily:FONT") );
-check("speciale/super integrati nella scheda v2.3.6",
+check("speciale/super integrati nella scheda v2.3.7",
   menu.includes("sp.lineBetween(484,306,1216,306)") &&
   menu.includes("`SPECIALE: ${c.special}\\nSUPER: ${c.super}`") &&
   !menu.includes("640, 452"));
-check("descrizione Select comoda e hint unico italiano v2.3.6",
+check("descrizione Select comoda e hint unico italiano v2.3.7",
   menu.includes("codePlate(this, 850, 590, 788, 52") &&
   menu.includes("this.infoText = this.add.text(850, 590") &&
   menu.includes("FRECCE: SCEGLI") &&
@@ -324,7 +324,7 @@ check("Select CPU VS CPU: tag hero CPU2, card CPU2/CPU1, nome Momo due righe",
   selCpu.cards[3].tag.text === "CPU2" &&
   selCpu.cards[0].tag.text === "CPU1" &&
   selCpu.cards[3].parts.some(p => p.text === "Momo\nGunplagirl"));
-check("Select scheda v2.3.6: barre/valori/speciale nella griglia",
+check("Select scheda v2.3.7: barre/valori/speciale nella griglia",
   selCpu.statBars.map(b => b.y).join() === "152,194,236,278" &&
   selCpu.statBars.every(b => b.x === 680 && b.w === 460) &&
   selCpu.statValues.every(l => l.x === 1208) &&
@@ -447,7 +447,7 @@ check("audio: evento aba-audio sincronizza pulsante HTML",
   !index.includes('textContent.includes("ON")'));
 const fight = read("src/scenes/FightScene.js");
 check("MAX super spento se non pieno, training 1 colpo, floater clamp, tint mirror Momo",
-  fight.includes("setAlpha(full?1:.18)") &&
+  fight.includes('setColor(full?"#ffd21f":"#5a6274")') && fight.includes("setAlpha(full?1:.35)") &&
   fight.includes('===1?"colpo":"colpi"') &&
   fight.includes("y = clamp(y, 96, H - 90)") &&
   fight.includes('mirror && f.c.id === "momo" ? 0x9fd8ff'));
