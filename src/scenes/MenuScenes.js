@@ -5,13 +5,13 @@
 // roster completo sbloccato, mirror inclusi.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.3.5";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.3.5";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.3.5";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.3.6";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.3.6";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.3.6";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueFightAssets, queueV2, queueImage, ASSET_V,
   queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.3.5";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.3.6";
 
 const FONT = "AkibaBrawlers, sans-serif";
 const FONT_UI = "AkibaBrawlers, sans-serif";
@@ -334,7 +334,7 @@ export function liveAkihabaraBg(scene){
       const st=MENU_BG_STAGES[stageIdx];
       vid.dataset.stage=st.id;
       vid.poster=st.file;
-      vid.src=st.video+"?v=2.3.5";
+      vid.src=st.video+"?v=2.3.6";
     };
     const sync=()=>{for(const vid of vids){if(!vid.isConnected)continue;
       const r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect();
@@ -872,132 +872,110 @@ export class SelectScene extends Phaser.Scene {
       this.scene.start("Title");
     });
     CHARS.forEach((c, i) => registerPortraitFrames(this, i));
-    posterBg(this, this.registry.get("stageIdx"), { shade: .58, clean:true });
+    posterBg(this, this.registry.get("stageIdx"), { shade: .72, clean:true });
+    // Velo scuro uniforme: lo sfondo resta atmosfera, i pannelli leggono.
+    this.add.rectangle(W/2,H/2,W,H,0x04060d,.42).setDepth(2);
     playTrack("assets/musica-selezione-v135.mp3");
     if (this.step === 0) voice("scegli-eroe");
     const mode = this.registry.get("mode");
-    const who = mode === "cpucpu" ? (this.step === 0 ? "CPU 1 — SCEGLI IL LOTTATORE" : "CPU 2 — SCEGLI IL LOTTATORE") :
-      this.step === 0 ? "PLAYER 1 — SCEGLI IL LOTTATORE" :
-      mode === "2p" ? "PLAYER 2 — SCEGLI IL LOTTATORE" : "CPU — SCEGLI L'AVVERSARIO";
-    v2img(this, 262, 44, "titolo-selezione", 520, 92, 46) || slashTitle(this, 42, 44, "SELEZIONE PERSONAGGIO", 42, "#ffffff", 0);
-    plateText(this, 1018, 44, 452, 42, who, { fontSize: 19, stroke: this.step ? 0x35e6ff : 0xff2233 });
+    const who = mode === "cpucpu" ? (this.step === 0 ? "CPU 1 - SCEGLI IL LOTTATORE" : "CPU 2 - SCEGLI IL LOTTATORE") :
+      this.step === 0 ? "GIOCATORE 1 - SCEGLI IL LOTTATORE" :
+      mode === "2p" ? "GIOCATORE 2 - SCEGLI IL LOTTATORE" : "CPU - SCEGLI L'AVVERSARIO";
+    // Griglia unica: hero x36..436, colonna destra x456..1244.
+    slashTitle(this, 36, 42, "SELEZIONE PERSONAGGIO", 33, "#ffffff", 0);
+    codePlate(this, 850, 42, 788, 46, { accent: this.step ? 0x35e6ff : 0xff2233 }).setDepth(6);
+    this.add.text(850,42,who,{fontFamily:FONT,padding: { x: 14, y: 4 },fontSize:"24px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(7);
 
-    // Hero vero a sinistra in cornice pulita (layout SFV del concept).
-    this.add.rectangle(258,360,392,488,0x070a16,.88).setDepth(3);
-    this.heroFrame = v2img(this, 258, 360, "cornice-hero-clean", 430, 500, 6);
-    this.heroImg = fitImage(this, 258, 348, "hero-" + CHARS[0].id, 336, 428) ||
-      this.add.image(258, 352, "portrait-" + CHARS[0].id);
+    // Hero grande e centrato, cornice pulita a codice (niente asset rotto).
+    codePanel(this,236,353,400,534,0xff2233,.94).setDepth(3);
+    this.heroImg = fitImage(this, 236, 326, "hero-" + CHARS[0].id, 364, 442) ||
+      this.add.image(236, 326, "portrait-" + CHARS[0].id);
     if (this.heroImg) this.heroImg.setDepth(5);
-    // Tag hero coerente con card/VS: CPU1/CPU2 a codice in CPU VS CPU,
-    // CPU per l'avversario, asset P1/P2 solo dove ha senso.
-    this.heroTag = drawSideTag(this, 112, 132,
-      sideTagLabel(mode, this.step), this.step, 9, 120, 56);
-    codePlate(this, 258, 588, 396, 64, { selected: true }).setDepth(7);
-    this.heroName = this.add.text(258, 578, "", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "40px",
-      fontStyle: "italic", color: "#ffffff", stroke: "#5a0a12", strokeThickness: 6 })
-      .setOrigin(.5).setDepth(8);
-    this.heroStyle = this.add.text(258, 606, "", { fontFamily: FONT_UI, padding: { x: 10, y: 4 }, fontSize: "17px",
-      fontStyle: "bold", color: "#ffe9ec", stroke: "#000", strokeThickness: 3 })
-      .setOrigin(.5).setDepth(8);
+    // Tag singolo integrato nell'angolo della cornice hero.
+    this.heroTag = drawSideTag(this, 104, 112, sideTagLabel(mode, this.step), this.step, 9, 112, 46);
+    codePlate(this, 236, 584, 376, 68, { selected: true }).setDepth(7);
+    this.heroName = this.add.text(236, 574, "", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "34px",
+      fontStyle: "italic", color: "#ffffff", stroke: "#5a0a12", strokeThickness: 5 }).setOrigin(.5).setDepth(8);
+    this.heroStyle = this.add.text(236, 603, "", { fontFamily: FONT, padding: { x: 10, y: 4 }, fontSize: "20px",
+      fontStyle: "italic", color: "#ffe9ec", stroke: "#000", strokeThickness: 3 }).setOrigin(.5).setDepth(8);
 
-    // Scheda statistiche a destra, barre segmentate a codice.
-    const schedaImg = v2img(this, 900, 252, "scheda-clean", 620, 408, 4);
-    if (!schedaImg) {
-      codePlate(this, 680, 126, 190, 42, { selected: true, accent: 0xffd21f }).setDepth(4);
-      this.add.text(680, 126, "SCHEDA", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "25px", fontStyle: "italic",
-        color: "#fff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(5);
-    }
+    // Scheda a codice col font di Francesco ovunque.
+    codePanel(this,850,222,788,272,0xffd21f,.96).setDepth(4);
+    this.add.text(484,112,"SCHEDA",{fontFamily:FONT,padding: { x: 14, y: 4 },fontSize:"30px",fontStyle:"italic",color:"#ffd21f",stroke:"#000",strokeThickness:5}).setOrigin(0,.5).setDepth(6);
     const statColors = [0x22d3ee, 0xff6a1f, 0x38bdf8, 0xffd21f];
-    // Scheda asset 620x408 a (900,252): cornici barra x~792-1118,
-    // centri riga y~149/206/264/321, riga viola SPECIALE/SUPER y~378.
-    // Barre a codice allineate alle cornici, valori con origine destra
-    // a x1156 dentro il pannello (bordo destro scheda ~1152-1203).
-    const STAT_Y = [149, 206, 264, 321];
-    this.statLabels = []; this.statBars = [];
+    const STAT_Y = [152, 194, 236, 278];
+    this.statLabels = []; this.statValues = []; this.statBars = [];
     STATS.forEach(([lab], j) => {
       const y = STAT_Y[j];
-      this.statLabels.push(this.add.text(1156, y, lab, { fontFamily: FONT_UI, padding: { x: 10, y: 4 },
-        fontSize: "18px", fontStyle: "bold", color: "#ffffff",
-        stroke:"#000", strokeThickness:3 }).setOrigin(1,.5).setDepth(6));
+      this.add.text(484,y,lab,{fontFamily:FONT,padding: { x: 10, y: 4 },fontSize:"24px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:4}).setOrigin(0,.5).setDepth(6);
+      this.statValues.push(this.add.text(1208,y,"",{fontFamily:FONT,padding: { x: 10, y: 4 },fontSize:"26px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:4}).setOrigin(1,.5).setDepth(6));
       const g = this.add.graphics().setDepth(6);
-      this.statBars.push({ g, x: 792, y, w: 324, color: statColors[j] });
+      this.statBars.push({ g, x: 680, y, w: 460, color: statColors[j] });
     });
-    // Zona riservata speciale/super: pannello opaco sulla riga viola
-    // dell'asset (792-1148 x 352-404), due righe controllate. Scheda
-    // finisce a y456, card da y473: nessuna invasione card/tag.
-    const specialPanel = this.add.graphics().setDepth(5);
-    specialPanel.fillStyle(0x0a0f1a, 1); specialPanel.fillRect(792, 352, 356, 52);
-    specialPanel.lineStyle(2, 0x9b5cff, .9); specialPanel.strokeRect(792, 352, 356, 52);
-    this.specialText = this.add.text(806, 378, "", { fontFamily: FONT_UI, padding: { x: 10, y: 4 },
-      fontSize: "18px", fontStyle: "bold", color: "#ffe45c", lineSpacing: 3,
-      stroke:"#000", strokeThickness:4, wordWrap: { width: 330 } })
-      .setOrigin(0,.5).setDepth(6);
+    // Speciale/super integrati nella scheda, stesso stile delle righe.
+    const sp = this.add.graphics().setDepth(5);
+    sp.lineStyle(2,0xffd21f,.65); sp.lineBetween(484,306,1216,306);
+    this.specialText = this.add.text(484, 332, "", { fontFamily: FONT, padding: { x: 10, y: 4 },
+      fontSize: "22px", fontStyle: "italic", color: "#ffe45c", lineSpacing: 2,
+      stroke:"#000", strokeThickness:4, wordWrap: { width: 720 } }).setOrigin(0,.5).setDepth(6);
 
     this.confirmed = false;
-    // Hover solo dopo un vero movimento del puntatore in questa scena:
-    // al cambio step le card nuove sotto un mouse fermo emettono
-    // pointerover e rubavano il cursore (avversario = mirror forzato).
     this.pointerMoved = false;
     this.input.on("pointermove", () => { this.pointerMoved = true; });
     this.cursor = resolveCharIdx(this.registry.get("chosen")[mode === "arcade" ? 0 : this.step]);
     this.cards = [];
     CHARS.forEach((c, i) => {
       const locked = !isCharUnlocked(i);
-      const x = 590 + i * 112, y = 540;
+      const x = 518 + i * 133, y = 468;
       const tex = this.textures.get("portrait-" + c.id);
       if (tex.key !== "__MISSING" && !tex.has("menu-thumb")) {
         const f = c.faceCrop;
         if (f) tex.add("menu-thumb", 0, f.x, f.y, f.w, f.h);
       }
-      const bg = this.add.rectangle(x, y, 104, 160, 0x0b101d, .97)
+      const bg = this.add.rectangle(x, y, 124, 184, 0x0b101d, .97)
         .setInteractive({ useHandCursor: true }).setDepth(4);
-      // Miniatura nuova di Francesco (356x444): volto centrato nella
-      // parte alta, banda nome separata sotto. Fallback vecchio crop.
       const useThumb = hasTex(this, "thumb-" + c.id);
       const img = useThumb
-        ? this.add.image(x, y - 18, "thumb-" + c.id).setDisplaySize(100, 125).setDepth(5)
-        : this.add.image(x, y - 24, "portrait-" + c.id, "menu-thumb")
-            .setDisplaySize(84, 98).setDepth(5);
+        ? this.add.image(x, y - 24, "thumb-" + c.id).setDisplaySize(116, 136).setDepth(5)
+        : this.add.image(x, y - 24, "portrait-" + c.id, "menu-thumb").setDisplaySize(100, 116).setDepth(5);
       if (locked) img.setTint(0x4a4a58).setAlpha(.55);
-      // Nome lungo su due righe ("Momo\nGunplagirl") nella banda scura
-      // y+45..y+80, mai sopra il volto.
       const cardName = c.name.replace(" ", "\n");
-      const nameT = this.add.text(x, y + 62, cardName, { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "16px",
-        fontStyle: "italic", color: "#fff", align: "center", lineSpacing: 1,
-        stroke:"#000", strokeThickness:4 })
-        .setOrigin(.5).setDepth(8);
-      if (nameT.width > 94) nameT.setScale(94 / nameT.width);
+      const nameT = this.add.text(x, y + 68, cardName, { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "19px",
+        fontStyle: "italic", color: "#fff", align: "center", lineSpacing: 0,
+        stroke:"#000", strokeThickness:4 }).setOrigin(.5).setDepth(8);
+      if (nameT.width > 112) nameT.setScale(112 / nameT.width);
       const frame = this.add.graphics().setDepth(7);
       const cardImg = null;
-      // Tag sul bordo superiore, fuori dal volto.
-      const tag = this.add.text(x - 24, y - 80, "", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "18px",
-        color: "#ffffff", backgroundColor: "#d90429", padding: { x: 7, y: 2 },
+      const tag = this.add.text(x - 34, y - 92, "", { fontFamily: FONT, padding: { x: 7, y: 2 }, fontSize: "17px",
+        color: "#ffffff", backgroundColor: "#d90429",
         stroke: "#000", strokeThickness: 3 }).setOrigin(.5).setDepth(9).setVisible(false);
       bg.on("pointerover", () => { if (this.pointerMoved && this.cursor !== i) { this.cursor = i; this.refresh(); } });
       bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.refresh(); this.confirm(); });
-      this.cards.push({ bg, frame, cardImg, tag, parts: [bg, img, nameT, cardImg].filter(Boolean), locked,
-        shaking: false, x, y });
+      this.cards.push({ bg, frame, cardImg, tag, parts: [bg, img, nameT, cardImg].filter(Boolean), locked, shaking: false, x, y });
     });
 
-    // Descrizione separata dagli hint: card finiscono y623, info
-    // 623-657 (depth 9/10 sopra hint), hint/pulsanti 666-710.
-    codePlate(this, 872, 640, 668, 34, { accent: 0x35e6ff }).setDepth(9);
-    this.infoText = this.add.text(872, 640, "", { fontFamily: FONT_UI, padding: { x: 10, y: 4 }, fontSize: "19px",
-      fontStyle: "bold", color: "#ffffff", align: "center",
+    // Descrizione comoda, allineata alla colonna destra.
+    codePlate(this, 850, 590, 788, 52, { accent: 0x35e6ff }).setDepth(9);
+    this.infoText = this.add.text(850, 590, "", { fontFamily: FONT, padding: { x: 10, y: 4 }, fontSize: "24px",
+      fontStyle: "italic", color: "#ffffff", align: "center",
       stroke:"#000", strokeThickness:4 }).setOrigin(.5).setDepth(10);
-    this.lockMsg = this.add.text(872, 640, "", { fontFamily: FONT, padding: { x: 14, y: 4 }, fontSize: "19px",
+    this.lockMsg = this.add.text(850, 590, "", { fontFamily: FONT, padding: { x: 12, y: 4 }, fontSize: "22px",
       color: "#ff5b6a", stroke: "#000", strokeThickness: 4,
-      backgroundColor: "rgba(5,5,12,.94)", padding: { x: 12, y: 4 } })
-      .setOrigin(.5).setAlpha(0).setDepth(21);
-    smallButton(this, 150, 688, "menu-btn-back", "◀ INDIETRO", () => this.back(), 210, 42);
-    smallButton(this, 382, 688, "menu-btn-confirm", "CONFERMA ▶", () => this.confirm(), 220, 42);
-    v2img(this, 760, 688, "hint-frecce", 220, 44, 8);
-    v2img(this, 992, 688, "hint-invio", 230, 44, 8);
-    v2img(this, 1180, 688, "hint-esc", 190, 44, 8);
-    this.add.text(1238, 688, "FRECCE: SCEGLI  •  INVIO: CONFERMA  •  ESC: INDIETRO",
-      { fontFamily: FONT_UI, padding: { x: 10, y: 4 }, fontSize: "18px", fontStyle: "bold", color: "#ffffff",
-        stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)",
-        padding:{x:14,y:6} }).setOrigin(1,.5).setDepth(8).setVisible(false);
+      backgroundColor: "rgba(5,5,12,.94)" }).setOrigin(.5).setAlpha(0).setDepth(21);
+    // Bottoni solo italiani a codice (niente asset BACK/SELECT) + hint unico.
+    const mkBtn=(x,label,accent,action)=>{
+      const g=codePlate(this,x,672,240,52,{accent}).setDepth(8);
+      const t=this.add.text(x,672,label,{fontFamily:FONT,padding: { x: 14, y: 4 },fontSize:"25px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(9);
+      const hit=this.add.rectangle(x,672,240,52,0xffffff,.001).setDepth(10).setInteractive({useHandCursor:true});
+      hit.on("pointerover",()=>drawCodePlate(g,x,672,240,52,{selected:true,accent}));
+      hit.on("pointerout",()=>drawCodePlate(g,x,672,240,52,{accent}));
+      hit.on("pointerdown",()=>{audioInit();action();});
+      return hit;
+    };
+    mkBtn(156,"< INDIETRO",0x35e6ff,()=>this.back());
+    mkBtn(416,"CONFERMA >",0xffd21f,()=>this.confirm());
+    this.add.text(1244,672,"FRECCE: SCEGLI  -  INVIO: CONFERMA  -  ESC: INDIETRO",
+      {fontFamily:FONT,padding:{x:14,y:6},fontSize:"22px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:4,backgroundColor:"rgba(5,5,12,.92)"}).setOrigin(1,.5).setDepth(8);
     this.refresh();
   }
   refresh() {
@@ -1014,11 +992,11 @@ export class SelectScene extends Phaser.Scene {
       if (on) card.frame.fillStyle(this.step === 1 ? 0x00c8ff : 0xff7a00, .28)
         .fillRect(card.x - 58, card.y - 86, 116, 172);
       card.frame.fillStyle(0x10182a, 1)
-        .fillRect(card.x - 50, card.y + 45, 100, 35);
+        .fillRect(card.x - 58, card.y + 44, 116, 48);
       card.frame.lineStyle(2, on ? 0xffd21f : 0x506482, 1)
-        .lineBetween(card.x - 50, card.y + 45, card.x + 50, card.y + 45);
+        .lineBetween(card.x - 58, card.y + 44, card.x + 58, card.y + 44);
       card.frame.lineStyle(on ? 4 : 2, on ? cursorColor : chosen0 ? 0xff4657 : 0x5a6a82, 1)
-        .strokeRect(card.x - 52, card.y - 80, 104, 160);
+        .strokeRect(card.x - 62, card.y - 92, 124, 184);
       card.tag.setVisible(on || chosen0)
         .setText(on ? cursorTag : sideTagLabel(mode, 0));
       card.tag.setBackgroundColor((on && this.step === 1) ? "#0077b6" : "#d90429");
@@ -1027,27 +1005,26 @@ export class SelectScene extends Phaser.Scene {
     const heroKey = "hero-" + c.id;
     if (this.heroImg) {
       this.heroImg.setTexture(hasTex(this, heroKey) ? heroKey : "portrait-" + c.id);
-      const k = Math.min(336 / this.heroImg.width, 428 / this.heroImg.height);
+      const k = Math.min(364 / this.heroImg.width, 442 / this.heroImg.height);
       this.heroImg.setDisplaySize(this.heroImg.width * k, this.heroImg.height * k);
       this.heroImg.setFlipX(this.step === 1);
       if (locked) this.heroImg.setTint(0x55555f).setAlpha(.55);
       else this.heroImg.clearTint().setAlpha(1);
     }
     this.heroName.setText(c.name.toUpperCase());
-    this.heroName.setScale(this.heroName.width > 360 ? 360 / this.heroName.width : 1);
+    this.heroName.setScale(this.heroName.width > 340 ? 340 / this.heroName.width : 1);
     this.heroStyle.setText("STILE: " + c.title.toUpperCase());
     STATS.forEach(([lab, frac, val], j) => {
-      this.statLabels[j].setText(String(val(c)));
+      this.statValues[j].setText(String(val(c)));
       const bar = this.statBars[j];
       this.drawStat(bar.g, bar.x, bar.y, frac(c), bar.color, bar.w);
     });
     // Due righe controllate nella zona viola, fit se una riga è lunga.
     this.specialText.setText(locked ? "BLOCCATO —\nIN ARRIVO" :
       `SPECIALE: ${c.special}\nSUPER: ${c.super}`);
-    this.specialText.setScale(this.specialText.width > 330
-      ? 330 / this.specialText.width : 1);
+    this.specialText.setScale(this.specialText.width > 720 ? 720 / this.specialText.width : 1);
     this.infoText.setText(locked ? `${c.name}: BLOCCATO` : c.desc);
-    this.infoText.setScale(this.infoText.width > 620 ? 620 / this.infoText.width : 1);
+    this.infoText.setScale(this.infoText.width > 720 ? 720 / this.infoText.width : 1);
   }
   denied() {
     sfx.back();
