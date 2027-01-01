@@ -39,7 +39,7 @@ export const CHARS = [
   { id:"momo", unlocked:true, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:0.98, speed:1.02, power:1.05, jump:1.0, maxHp:104,
-    portrait:"assets/portraits/momo-v7.png", faceCrop:{x:225,y:0,w:220,h:240}, eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3", },
+    portrait:"assets/portraits/momo-v7.png", faceCrop:{x:225,y:0,w:220,h:240}, eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo-v2.mp3", },
   { id:"enigmimmo", unlocked:true, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:0.89, speed:1.05, power:1.0, jump:1.05, maxHp:100,

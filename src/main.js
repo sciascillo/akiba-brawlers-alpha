@@ -1,9 +1,9 @@
 // Akiba Brawlers — Phaser 3 (MIT, gratuito, browser).
-import { W, H } from "./data.js?v=2.3.4";
-import { BootScene } from "./scenes/BootScene.js?v=2.3.4";
-import { StartScene, TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=2.3.4";
-import { FightScene } from "./scenes/FightScene.js?v=2.3.4";
-import { clearPressed } from "./input.js?v=2.3.4";
+import { W, H } from "./data.js?v=2.3.5";
+import { BootScene } from "./scenes/BootScene.js?v=2.3.5";
+import { StartScene, TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=2.3.5";
+import { FightScene } from "./scenes/FightScene.js?v=2.3.5";
+import { clearPressed } from "./input.js?v=2.3.5";
 
 // Font "Akiba Brawlers" di sciascillo - Francesco Maria Mongelli:
 // caricalo prima di disegnare i testi canvas, altrimenti Phaser
