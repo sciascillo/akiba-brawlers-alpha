@@ -116,7 +116,7 @@ check("keydown repeat ignorato (niente audio/pressed ripetuti)",
     pause() { this.paused = true; }
     load() {} removeAttribute(k) { if (k === "src") this.src = ""; }
   };
-  const audioMod = await import("../src/audio.js?v=2.3.4");
+  const audioMod = await import("../src/audio.js?v=2.3.5");
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   check("livelli: master .35, voce .75, ducking BGM .06",
     audioMod.MASTER_VOLUME === .35 && audioMod.VOICE_VOLUME === .75 &&

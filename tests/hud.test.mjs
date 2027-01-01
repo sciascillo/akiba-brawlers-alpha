@@ -80,6 +80,6 @@ check("HUD v2.3 pulito speculare, niente coperture nere ne' etichette duplicate"
   !fight.includes("Copri etichette") && !fight.includes("cover.fillStyle") &&
   !fight.includes("v2-stun-piccola") && !fight.includes("v2-guard-piccola") &&
   !fight.includes('"v2-super-max"') && !fight.includes("v2-health-p2-clean"));
-check("versione 2.3.4 coerente", read("package.json").includes('"2.3.4"') &&
-  fight.includes("?v=2.3.4"));
+check("versione 2.3.5 coerente", read("package.json").includes('"2.3.5"') &&
+  fight.includes("?v=2.3.5"));
 console.log(`\n${n} TEST HUD SUPERATI`);
