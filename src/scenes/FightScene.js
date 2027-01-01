@@ -1,18 +1,43 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.3.6";
-import { Match } from "../game/match.js?v=2.3.6";
-import { aiInput } from "../game/ai.js?v=2.3.6";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.3.6";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.3.6";
-import { pingpongIndex, breath } from "../game/anim.js?v=2.3.6";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.3.7";
+import { Match } from "../game/match.js?v=2.3.7";
+import { aiInput } from "../game/ai.js?v=2.3.7";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.3.7";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.3.7";
+import { pingpongIndex, breath } from "../game/anim.js?v=2.3.7";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.3.6";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.3.7";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
 
+// Vittoria personalizzata per personaggio (v2.3.7): frame win/taunt
+// esistenti + movimento a codice + prop esistente dalle speciali.
+// hop=salto px, sway=oscillazione laterale, lean=inclinazione,
+// squash=schiacciamento ritmico, rate=velocita' frame, prop=texture.
+const WIN_STYLE = {
+  // Guardia pesante/restauro: inchino lento e composto, cartuccia in mano.
+  sciascillo: { hop:0,  sway:2,  lean:.075, squash:.02, rate:1.5, prop:"spec-cart-0", propH:74 },
+  // Passo leggero: saltelli a tempo, Emil che rimbalza accanto.
+  bass:       { hop:26, sway:14, lean:-.05, squash:.05, rate:3.4, prop:"spec-emil", propH:92 },
+  // Cometa rossa: pestata e pugno al cielo, Zaku alle spalle.
+  zechs:      { hop:12, sway:3,  lean:-.09, squash:.09, rate:2.2, prop:"spec-zaku", propH:128 },
+  // Gunpla/artiglieria: saluto e saltello, Renault FT parcheggiato.
+  momo:       { hop:18, sway:6,  lean:-.06, squash:.04, rate:2.8, prop:"spec-renault-ft", propH:86 },
+  // Ombra enigmatica: inchino lentissimo, lettera che fluttua.
+  enigmimmo:  { hop:0,  sway:8,  lean:.11,  squash:.015,rate:1.1, prop:"spec-lettera", propH:70 },
+  // La segreta: gira su se stessa leggera, Nobu che salta accanto.
+  ciel:       { hop:20, sway:10, lean:-.04, squash:.04, rate:3.0, prop:"spec-nobu-0", propH:96 },
+};
+// Testa nel frame ko_2 (frazione x/y del frame, volto di profilo in
+// alto): punto dove disegnare occhi X/chiusi e spirale KO.
+const KO_HEAD = { sciascillo:[.15,.30], bass:[.14,.36], zechs:[.17,.32],
+  momo:[.18,.34], enigmimmo:[.15,.30], ciel:[.18,.30] };
+// Inclinazione barriera: sciascillo usa la stessa di Momo (ordine
+// Francesco), le altre restano dritte come da asset.
+const BARRIER_TILT = { momo:-.11, sciascillo:-.11 };
 const FONT = "AkibaBrawlers, sans-serif";
 const FONT_UI = "AkibaBrawlers, sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -220,6 +245,7 @@ export class FightScene extends Phaser.Scene {
     const sprite = this.add.image(0, 0, hasSheet ? texKey : "dot",
       hasSheet ? "idle_0" : undefined);
     const shield = this.add.graphics();
+    const winProp = this.add.image(0, 0, "dot").setVisible(false);
     const barrierKey = "fx-barrier-" + charId;
     const shieldImg = this.textures.exists(barrierKey)
       ? this.add.image(0, -190, barrierKey).setVisible(false)
@@ -227,8 +253,8 @@ export class FightScene extends Phaser.Scene {
     // Depth fissa per lato (mai riordinata per x): quando i lottatori si
     // incrociano/sovrappongono l'ordine di disegno non si inverte a
     // frame alterni, niente lampeggiamento da z-order.
-    const root = this.add.container(side === 0 ? 340 : 940, GROUND, shieldImg ? [shadow, glow, sprite, shieldImg, shield] : [shadow, glow, sprite, shield]).setDepth(20 + side);
-    return { root, sprite, glow, shadow, shield, shieldImg };
+    const root = this.add.container(side === 0 ? 340 : 940, GROUND, shieldImg ? [shadow, glow, sprite, winProp, shieldImg, shield] : [shadow, glow, sprite, winProp, shield]).setDepth(20 + side);
+    return { root, sprite, glow, shadow, shield, shieldImg, winProp };
   }
   // Frame semantico dalle nuove sheet: ogni stato/attacco/combo ha la sua
   // sequenza dedicata (walkback, super, dizzy, ko a terra, combo...).
@@ -239,7 +265,14 @@ export class FightScene extends Phaser.Scene {
       const k = this.match.phase === "roundEnd" ? this.match.phaseT : 9;
       return A.ko[k < .16 ? 0 : k < .34 ? 1 : 2];
     }
-    if (f.winPose) return A.win[pingpongIndex(t * 2.4 + f.side, A.win.length)];
+    if (f.winPose) {
+      const ws = WIN_STYLE[f.c.id] || { rate: 2.4 };
+      // Enigmimmo/sciascillo alternano win e taunt (inchino/lettera),
+      // gli altri restano sulla sequenza win al loro ritmo.
+      const seq = (f.c.id === "enigmimmo" || f.c.id === "sciascillo") &&
+        Math.floor(t * ws.rate) % 2 ? A.taunt : A.win;
+      return seq[pingpongIndex(t * ws.rate + f.side, seq.length)];
+    }
     if (f.dizzyT > 0) return A.dizzy[pingpongIndex(t * 4.5 + f.side, A.dizzy.length)];
     if (f.hurtT > 0) return A.hurt[f.hurtT > .12 ? 0 : 1]; // rinculo->recupero, niente alternanza 9fps
     if (f.attack) {
@@ -282,14 +315,25 @@ export class FightScene extends Phaser.Scene {
     }
     const [x, y, w, h, ax] = fr;
     const grounded = f.y >= GROUND - 1;
-    let sx = 1, sy = 1, lean = 0, bobY = 0;
+    let sx = 1, sy = 1, lean = 0, bobY = 0, swayX = 0;
     const t = this.match.time;
     // KO: frame a terra dedicato per tutti, niente rotazione hurt.
     // (Solo il fallback legacy ruota ancora hurt per chi non aveva ko.)
     if (f.ko) {
       if (!sheet && f.c.id !== "sciascillo") { lean = f.facing * -1.22; bobY = -18; }
     }
-    else if (f.winPose || f.tauntT > 0 || f.dizzyT > 0) { /* frame dedicati, niente respiro sopra */ }
+    else if (f.winPose) {
+      // Vittoria personalizzata: movimento a codice per personaggio
+      // (vedi WIN_STYLE), suole ancorate salvo saltelli voluti.
+      const ws = WIN_STYLE[f.c.id] || { hop:10, sway:5, lean:-.05, squash:.04, rate:2.4 };
+      const ph = t * ws.rate * Math.PI + f.side * 2;
+      bobY = -Math.abs(Math.sin(ph)) * ws.hop;
+      swayX = Math.sin(ph * .5) * ws.sway;
+      lean = f.facing * ws.lean * (0.55 + 0.45 * Math.sin(ph));
+      const sq = Math.sin(ph * 2) * ws.squash;
+      sy = 1 - sq; sx = 1 + sq * .7;
+    }
+    else if (f.tauntT > 0 || f.dizzyT > 0) { /* frame dedicati, niente respiro sopra */ }
     else if (f.hurtT > 0) { lean = f.facing * -.07; sx = 1.05; sy = .96; }
     else if (f.attack) {
       const a = ATK[f.attack], k = clamp(f.attackT / a.dur, 0, 1);
@@ -299,32 +343,33 @@ export class FightScene extends Phaser.Scene {
       const st = clamp(Math.abs(f.vy) / 1600, 0, .14);
       sy = 1 + st; sx = 1 - st * .6; lean = f.facing * clamp(f.vx / 5200, -.08, .08);
     } else if (f.state === "walk" || f.state === "walkback") {
-      bobY = -Math.abs(Math.sin(f.walkPhase * 2)) * 4;
-      // Il lean principale e' gia' nei frame walk/walkback delle sheet.
-      lean = (f.state === "walk" ? f.facing : -f.facing) * .03;
-      sy = 1 + Math.sin(f.walkPhase * 4) * .016; sx = 1 - Math.sin(f.walkPhase * 4) * .012;
+      // Niente bob ne' lean a terra (v2.3.7): le suole restano incollate
+      // al suolo, il passo e' gia' nei frame walk/walkback delle sheet.
+      sy = 1 + Math.sin(f.walkPhase * 4) * .01; sx = 1 - Math.sin(f.walkPhase * 4) * .008;
     } else if (f.crouch) {
       const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
       const br = breath(t, rate * .8, f.side * 2.1);
-      sy = .97 * (1 + br * amp * .6); sx = 1.02 * (1 - br * amp * .35); bobY = br * .8;
+      sy = .97 * (1 + br * amp * .6); sx = 1.02 * (1 - br * amp * .35);
     } else if (f.blockPose || f.blockT > 0) {
       const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
       const br = breath(t, rate * 1.3, f.side * 2.1); // respiro trattenuto in guardia
-      sy = 1 + br * amp * .5; sx = 1 - br * amp * .3; bobY = br * .7;
+      sy = 1 + br * amp * .5; sx = 1 - br * amp * .3;
     } else {
-      // Respiro idle vero: espansione torace + bob sottile, piedi fermi
-      // (origine ai piedi, scala dal basso: hitbox/piedi non si spostano).
-      const [rate, amp, bob] = BREATH[f.c.id] || [2.2, .018, 1.6];
+      // Respiro idle: solo espansione dal basso (origine ai piedi).
+      // Niente bob ne' rotazione: suole ferme sul pavimento (v2.3.7).
+      const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
       const br = breath(t, rate, f.side * 2.1);
-      sy = 1 + br * amp; sx = 1 - br * amp * .55; bobY = -Math.abs(br) * bob * .5;
-      lean = Math.sin(t * rate * .5 + f.side) * .008;
+      sy = 1 + br * amp; sx = 1 - br * amp * .55;
     }
+    // Rotazione a terra (hurt/attacco/vittoria): compensa il sollevamento
+    // del piede lontano dall'ancora, cosi' nessuna suola galleggia.
+    if (grounded && lean) bobY += Math.abs(Math.sin(lean)) * w * f.c.scale * .32;
     if (f.landT > 0) { const k = f.landT / .16; sy *= 1 - .06 * k; sx *= 1 + .05 * k; }
     if (f.dashT > 0 && !sheet) { lean = f.facing * .14; sx *= 1.08; sy *= .94; }
     for (const spr of [view.sprite, view.glow]) {
       spr.setTexture(texKey, frameName);
       spr.setOrigin(ax / w, 1);
-      spr.setPosition(0, bobY);
+      spr.setPosition(swayX, bobY);
       spr.setScale(f.facing * f.c.scale * sx, f.c.scale * sy);
       spr.setRotation(lean);
     }
@@ -349,24 +394,78 @@ export class FightScene extends Phaser.Scene {
     // dello stage: in salto resta a terra, si restringe e schiarisce.
     const air = Math.max(0, GROUND - f.y);
     view.shadow.setVisible(true);
-    view.shadow.setPosition(0, air + 2);
-    view.shadow.setAlpha(air > 10 ? clamp(.5 - air / 900, .16, .5) : .62);
+    // Centro ombra sulla linea delle suole (root = ground stage + 6):
+    // a terra sotto i piedi, in salto resta ancorata al suolo dello
+    // stage e si restringe/schiarisce con l'altezza. KO: ombra larga
+    // sotto tutto il corpo disteso.
+    view.shadow.setPosition(swayX * .4, air);
+    view.shadow.setAlpha(air > 10 ? clamp(.62 - air / 800, .2, .62) : .8);
     const shScale = clamp(1 - air / 650, .42, 1);
-    view.shadow.setDisplaySize(168 * shScale, 26 * (0.72 + 0.28 * shScale));
+    const shW = (f.ko ? 300 : 184) * shScale;
+    view.shadow.setDisplaySize(shW, 30 * (0.72 + 0.28 * shScale));
     const g = view.shield; g.clear();
     if (view.shieldImg) {
       const on = (f.blockPose || f.blockT > 0) && !f.ko;
       view.shieldImg.setVisible(on);
       if (on) {
-        const CFG = { sciascillo:[82,178,292,.82], bass:[84,196,300,.9], zechs:[82,76,263,1], momo:[84,96,263,1], enigmimmo:[76,112,282,.78], ciel:[62,82,263,.95] };
+        const CFG = { sciascillo:[88,150,292,.82], bass:[84,196,300,.9], zechs:[82,76,263,1], momo:[84,96,263,1], enigmimmo:[76,112,282,.78], ciel:[62,82,263,.95] };
         const [off,bw,bh,baseAlpha] = CFG[f.c.id] || [82,160,290,.9];
         const parry = f.parryUsed && f.blockT > .18;
         const pop = (f.blockT > 0 ? 1 + f.blockT * .55 : 1) * (1 + Math.sin(t * 9 + f.side) * .018);
         view.shieldImg.setPosition(f.facing * off, -188);
         view.shieldImg.setDisplaySize(bw * pop, bh * pop);
         view.shieldImg.setFlipX(f.facing < 0);
+        view.shieldImg.setRotation((BARRIER_TILT[f.c.id] || 0) * f.facing);
         view.shieldImg.setTint(parry ? 0xb8ffd0 : 0xffffff);
         view.shieldImg.setAlpha(parry ? 1 : f.blockT > 0 ? Math.min(1, baseAlpha + .15) : baseAlpha);
+      }
+    }
+    // Prop di vittoria: asset esistente della speciale, accanto al
+    // vincitore, rimbalzo coerente col suo stile. Solo in winPose.
+    if (view.winProp) {
+      const ws = WIN_STYLE[f.c.id];
+      const show = f.winPose && ws && this.hudTex(ws.prop);
+      view.winProp.setVisible(!!show);
+      if (show) {
+        if (view.winProp.texture.key !== ws.prop) view.winProp.setTexture(ws.prop);
+        const ph = t * ws.rate * Math.PI + f.side * 2;
+        const px = -f.facing * 118, py = -ws.propH / 2 - Math.abs(Math.sin(ph + .7)) * (ws.hop * .8 + 6);
+        view.winProp.setPosition(px, py);
+        view.winProp.setDisplaySize(ws.propH * view.winProp.width / view.winProp.height, ws.propH);
+        view.winProp.setFlipX(f.facing < 0);
+        view.winProp.setRotation(Math.sin(ph * .5) * .06 * f.facing);
+        view.winProp.setAlpha(.96);
+      }
+    }
+    if (f.ko && sheet) {
+      // Faccia coerente col KO: occhi X/chiusi sul volto a terra e
+      // spirale sopra la testa, per tutti (mirror inclusi: la testa
+      // segue facing). Niente occhi aperti da svegli.
+      const [hfx, hfy] = KO_HEAD[f.c.id] || [.16, .32];
+      const hx = (hfx * w - ax) * f.facing * f.c.scale;
+      const hy = -(h - hfy * h) * f.c.scale;
+      const eye = f.c.id === "enigmimmo" ? 0xffffff : 0x14100e;
+      g.lineStyle(4, eye, .95);
+      const es = 8;
+      g.lineBetween(hx - es, hy - es, hx + es, hy + es);
+      g.lineBetween(hx - es, hy + es, hx + es, hy - es);
+      if (f.c.id === "enigmimmo") { // secondo occhio bianco da coprire
+        g.lineBetween(hx + 20 - es, hy - 4 - es, hx + 20 + es, hy - 4 + es);
+        g.lineBetween(hx + 20 - es, hy - 4 + es, hx + 20 + es, hy - 4 - es);
+      }
+      // Spirale stordita che ruota lenta sopra la testa.
+      g.lineStyle(3, 0xffd21f, .9);
+      g.beginPath();
+      for (let k = 0; k <= 22; k++) {
+        const a = t * 2.4 + k * .55, r = 2 + k * .85;
+        const px = hx + Math.cos(a) * r, py = hy - 42 + Math.sin(a) * r * .55;
+        if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.strokePath();
+      g.fillStyle(0xffd21f, 1);
+      for (let i = 0; i < 3; i++) {
+        const a = t * 3 + i * 2.1;
+        g.fillCircle(hx + Math.cos(a) * 40, hy - 42 + Math.sin(a) * 9, 4);
       }
     }
     if (f.confuseT > 0 && !f.ko) {
@@ -593,9 +692,10 @@ export class FightScene extends Phaser.Scene {
   }
 
   /* ---------- HUD ---------- */
-  // HUD v2 con elementi isolati dalle sheet di Francesco: health frame,
-  // volto P1/P2, timer, stun/guard, super MAX, annunci suoi. Le barre
-  // dinamiche segmentate restano sopra, nomi veri col font del logo.
+  // HUD RICREATO interamente a codice, fedele al design degli asset di
+  // Francesco (barre angolate con punta, rombo oro, volto a rombo con
+  // medaglia): UNICO strato disegnato, nessun asset HUD sotto e nessun
+  // riempimento sovrapposto. Solo annunci ROUND/FIGHT/KO asset singoli.
   hudTex(key) {
     return this.textures.exists(key) && this.textures.get(key).key !== "__MISSING";
   }
@@ -619,100 +719,82 @@ export class FightScene extends Phaser.Scene {
   }
   buildHud() {
     const veil = this.add.graphics().setDepth(15); // sotto i lottatori
-    veil.fillStyle(0x05050f,.25).fillRect(0,0,W,164);
+    veil.fillStyle(0x05050f,.25).fillRect(0,0,W,154);
     veil.fillStyle(0x05050f,.10).fillRect(0,H-96,W,96);
     this.hudStatic = this.add.graphics().setDepth(55);
     this.hud = this.add.graphics().setDepth(57);
-    // Elementi suoi puliti e speculari (v2.3, tools/build_hud_v22.py):
-    // nessuna etichetta incorporata, P2 e' lo specchio vero di P1 e le
-    // scritte le mette il codice una sola volta, dritte. Niente coperture.
-    this.hudImg(342, 50, "v2-health-p1-v23", 540, 92, 55);
-    this.hudImg(W - 342, 50, "v2-health-p2-v23", 540, 92, 55);
-    this.hudImg(W/2, 58, "v2-timer", 126, 136, 56);
-    this.hudImg(232, 147, "v2-stun-clean", 230, 23, 55);
-    this.hudImg(452, 147, "v2-guard-clean", 230, 23, 55);
-    this.hudImg(W - 452, 147, "v2-stun-clean", 230, 23, 55)?.setFlipX(true);
-    this.hudImg(W - 232, 147, "v2-guard-clean", 230, 23, 55)?.setFlipX(true);
-    this.hudImg(268, 666, "v2-super-clean", 400, 35, 55);
-    this.hudImg(W - 268, 666, "v2-super-clean", 400, 35, 55)?.setFlipX(true);
-    this.dangerImgs = [0,1].map(i => this.hudImg(i===0?210:W-210, 196, "v2-danger", 220, 84, 58)?.setVisible(false));
-    this.starImgs = [0,1].map(i => [0,1].map(k =>
-      this.hudImg(i===0?452+k*38:W-452-k*38, 92, "v2-stella", 34, 33, 58)?.setAlpha(.25)));
-    this.announceImg = this.add.image(W/2, 300, "v2-fight").setDepth(60).setVisible(false);
-    this.comboImgs = [0,1].map(i => {
-      const img = this.hudImg(i===0?198:W-198, 242, "v2-combo-hits-v23", 160, 158, 58);
-      if (img) img.setVisible(false); // mai specchiare testo HITS/COUNTER
-      return img;
-    });
+    // Nessun asset HUD caricato/mostrato per barre, timer, volti,
+    // stun/guard, super, stelle, danger, combo: tutto disegnato a
+    // codice in drawHud come unico strato (cornice+riempimento+testi).
     this.prevWins=[0,0]; this.prevCombo=[0,0]; this.superFull=[false,false];
 
-    // Ritratti veri in cornici a rombo P1 rosso / P2 blu.
+    // Ritratti veri in cornici a rombo dello stesso stile HUD.
     this.hudPortraits=[0,1].map(i=>{
       const key="portrait-"+CHARS[this.chosen[i]].id;
-      const cx=i===0?64:W-64, cy=58;
-      const frame=this.add.graphics().setDepth(56);
-      const pts=[{x:cx,y:cy-52},{x:cx+52,y:cy},{x:cx,y:cy+52},{x:cx-52,y:cy}];
-      frame.fillStyle(0x070b14,.96).fillPoints(pts,true);
-      frame.lineStyle(4,i===0?0xff2233:0x35e6ff,1);
-      pts.forEach((p,k)=>{const q=pts[(k+1)%4];frame.lineBetween(p.x,p.y,q.x,q.y);});
-      frame.lineStyle(1,0xffffff,.65);
-      const inner=pts.map(p=>({x:cx+(p.x-cx)*.88,y:cy+(p.y-cy)*.88}));
-      inner.forEach((p,k)=>{const q=inner[(k+1)%4];frame.lineBetween(p.x,p.y,q.x,q.y);});
-      if(!this.hudTex(key)) return null;
-      const tex=this.textures.get(key);
-      const img=this.add.image(cx,cy,key,tex.has("hud")?"hud":undefined)
-        .setDisplaySize(72,78).setDepth(57);
-      if(i===1) img.setFlipX(true);
-      if(this.make?.graphics){
-        const maskG=this.make.graphics({},false);
-        maskG.fillStyle(0xffffff,1).fillPoints(inner,true);
-        img.setMask(maskG.createGeometryMask());
+      const cx=i===0?68:W-68, cy=64;
+      const pts=[{x:cx,y:cy-44},{x:cx+44,y:cy},{x:cx,y:cy+44},{x:cx-44,y:cy}];
+      const inner=pts.map(p=>({x:cx+(p.x-cx)*.9,y:cy+(p.y-cy)*.9}));
+      let img=null;
+      if(this.hudTex(key)){
+        const tex=this.textures.get(key);
+        img=this.add.image(cx,cy,key,tex.has("hud")?"hud":undefined)
+          .setDisplaySize(70,76).setDepth(57);
+        if(i===1) img.setFlipX(true);
+        if(this.make?.graphics){
+          const maskG=this.make.graphics({},false);
+          maskG.fillStyle(0xffffff,1).fillPoints(inner,true);
+          img.setMask(maskG.createGeometryMask());
+        }
       }
-      this.hudImg(cx, cy, i===0?"v2-volto-p1-clean":"v2-volto-p2-clean", 118, 120, 58);
-      const tag=this.hudText(cx,18,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"22px",
+      const tag=this.hudText(cx,18,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"20px",
         color:"#fff",backgroundColor:i===0?"#d90429":"#0077b6",padding:{x:8,y:2},
         stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
       return img;
     });
+    this.koMarks = this.add.graphics().setDepth(60); // X sul ritratto KO
     this.nameTexts=[0,1].map(i=>{
-      const t=this.hudText(i===0?126:W-126,94,CHARS[this.chosen[i]].name.toUpperCase(),{
-        fontFamily:FONT,fontSize:"32px",color:"#fff",
+      const t=this.hudText(i===0?132:W-132,27,CHARS[this.chosen[i]].name.toUpperCase(),{
+        fontFamily:FONT,fontSize:"27px",color:"#fff",
         stroke:i===0?"#8f0a18":"#075985",strokeThickness:5})
         .setOrigin(i===0?0:1,.5).setDepth(59);
-      if(t.width>310) t.setScale(310/t.width);
+      if(t.width>270) t.setScale(270/t.width);
       return t;
     });
-    this.roundTexts=[0,1].map(i=>[0,1].map(k=>
-      this.hudText(i===0?452+k*38:W-452-k*38,92,"★",{fontFamily:FONT,fontSize:"30px",
-        color:"#5a6274",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59)));
+    // Etichette allineate sopra le loro barre (STUN esterna, GUARD
+    // interna, speculari): niente sbordi verso timer/stelle round.
     for(const i of [0,1]){
-      this.hudText(i===0?232:W-452,121,"STUN",{fontFamily:FONT_UI,fontSize:"24px",
-        color:"#ffe45c",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59);
-      this.hudText(i===0?452:W-232,121,"GUARD",{fontFamily:FONT_UI,fontSize:"24px",
-        color:"#7ee7ff",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59);
+      this.hudText(i===0?132:W-132,94,"STUN",{fontFamily:FONT_UI,fontSize:"19px",
+        color:"#ffe45c",stroke:"#000",strokeThickness:4}).setOrigin(i===0?0:1,.5).setDepth(59);
+      this.hudText(i===0?330:W-330,94,"GUARD",{fontFamily:FONT_UI,fontSize:"19px",
+        color:"#7ee7ff",stroke:"#000",strokeThickness:4}).setOrigin(i===0?0:1,.5).setDepth(59);
     }
-    this.timerText=this.hudText(W/2,60,"60",{fontFamily:FONT,fontSize:"42px",color:"#fff",
+    this.timerText=this.hudText(W/2,56,"60",{fontFamily:FONT,fontSize:"40px",color:"#fff",
       stroke:"#5a2a00",strokeThickness:7}).setOrigin(.5).setDepth(59);
-    this.superLabels=[0,1].map(i=>this.hudText(i===0?92:W-444,622,
-      (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"30px",
+    this.superLabels=[0,1].map(i=>this.hudText(i===0?42:W-42,648,
+      (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"24px",
       color:i===0?"#ffd7dc":"#c9f1ff",stroke:"#000",strokeThickness:4})
-      .setOrigin(0,.5).setDepth(59));
-    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-92,622,"MAX",{
-      fontFamily:FONT,fontSize:"32px",color:"#aeb9ca",
-      stroke:"#000",strokeThickness:4}).setOrigin(1,.5).setDepth(59));
-    this.comboTexts=[0,1].map(i=>this.hudText(i===0?70:W-70,242,"",{
-      fontFamily:FONT,fontSize:"64px",color:"#7ee7ff",
+      .setOrigin(i===0?0:1,.5).setDepth(59));
+    // MAX in targhetta accanto alla label SUPER (disegnata in drawHud),
+    // mai testo grigio galleggiante sul pavimento a fine barra.
+    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?237:W-237,648,"MAX",{
+      fontFamily:FONT,fontSize:"24px",color:"#aeb9ca",
+      stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59));
+    this.comboTexts=[0,1].map(i=>this.hudText(i===0?72:W-72,176,"",{
+      fontFamily:FONT,fontSize:"58px",color:"#7ee7ff",
       stroke:"#5a0a12",strokeThickness:7}).setOrigin(.5).setDepth(59));
-    // Niente testo COUNTER! a codice: e' gia' nella grafica combo.
+    this.comboLabels=[0,1].map(i=>this.hudText(i===0?72:W-72,214,"HITS",{
+      fontFamily:FONT,fontSize:"24px",color:"#ffffff",stroke:"#5a0a12",strokeThickness:5}).setOrigin(.5).setDepth(59).setVisible(false));
+    this.dangerTexts=[0,1].map(i=>this.hudText(i===0?520:W-520,176,"DANGER",{
+      fontFamily:FONT,fontSize:"30px",color:"#ff2233",stroke:"#000",strokeThickness:6}).setOrigin(.5).setDepth(59).setVisible(false));
     this.announceFx=this.add.graphics().setDepth(59).setVisible(false);
     this.announceText=this.hudText(W/2,300,"",{fontFamily:FONT,fontSize:"104px",
       fontStyle:"italic",color:"#ffb020",stroke:"#5a0a12",strokeThickness:12})
       .setOrigin(.5).setDepth(60).setVisible(false);
-    this.trainingText=this.add.text(W/2-90,164,"",{fontFamily:FONT_UI,fontSize:"19px",color:"#fff",
+    this.trainingText=this.add.text(W/2-90,128,"",{fontFamily:FONT_UI,fontSize:"19px",color:"#fff",
       backgroundColor:"rgba(0,0,0,.88)",padding:{x:10,y:8},align:"center"})
       .setOrigin(.5,0).setDepth(58).setVisible(this.mode==="training");
     const tc=CHARS[this.chosen[0]];
-    this.trainingMovesText=this.add.text(W-318,158,
+    this.trainingMovesText=this.add.text(W-318,128,
       `MOSSE — ${tc.name.toUpperCase()}\nF pugno • G calcio\nS+F basso • S+G spazzata\n`+
       `W salto • in aria F/G\nJ presa • Shift dash\nIndietro = parata\nH ${tc.special}\n`+
       `U ULTRA ${tc.super} 100%\nPad: □ pugno △ calcio R1/R2\nCOMBO\nF→F→G • F→F→F\n`+
@@ -739,120 +821,146 @@ export class FightScene extends Phaser.Scene {
     this.pauseHint=this.add.text(W/2,H/2+104,"P / INVIO: RIPRENDI  •  Q / ESC: MENU",{fontFamily:FONT_UI,fontSize:"19px",fontStyle:"bold",color:"#ffe45c",stroke:"#000",strokeThickness:4})
       .setOrigin(.5).setDepth(70).setVisible(false);
   }
-  segBar(g,x,y,w,h,frac,colors,reverse=false,segments=14){
-    const gap=3, sw=(w-gap*(segments-1))/segments;
-    // Fondo opaco esattamente sull'area segmentata dell'asset: copre
-    // il riempimento incorporato senza sbordare dalla cornice.
-    g.fillStyle(0x070b14,1).fillRect(x,y,w,h);
+  hudPoly(g,pts,fill,alpha=1,line=null,lineW=2){
+    g.fillStyle(fill,alpha).fillPoints(pts,true);
+    if(line!==null){g.lineStyle(lineW,line,1);pts.forEach((q,k)=>{const n=pts[(k+1)%pts.length];g.lineBetween(q.x,q.y,n.x,n.y);});}
+  }
+  hudStar(g,cx,cy,r,fill,alpha=1){
+    const pts=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;
+      pts.push({x:cx+rr*Math.cos(a),y:cy+rr*Math.sin(a)});}
+    this.hudPoly(g,pts,fill,alpha,0x5a2a00,1);
+  }
+  // Barra angolare come gli asset di Francesco: punta verso il centro,
+  // segmenti inclinati integrati nella cornice, unico strato.
+  hudBar(g,x,y,w,h,frac,colors,reverse=false,segments=14,accent=0xff2233,ghost=0){
+    const dir=reverse?-1:1, tip=18, slant=10;
+    const outer=[{x:x-dir*6,y:y-4},{x:x+w+dir*tip,y:y+h/2},{x:x+w-dir*6,y:y+h+4},{x:x-dir*14,y:y+h+4},{x:x-dir*14,y:y-4}];
+    this.hudPoly(g,outer.map(q=>({x:q.x+3,y:q.y+4})),0x000000,.45);
+    this.hudPoly(g,outer,0x2a060d,1,accent,3);
+    this.hudPoly(g,outer.map(q=>({x:x+(q.x-x)*.995,y:y+(q.y-y)*.82})),0x000000,0,0xffd21f,1);
+    const gap=3,sw=(w-gap*(segments-1))/segments;
     for(let k=0;k<segments;k++){
-      const sx=x+k*(sw+gap);
-      const pos=reverse?1-(k+.5)/segments:(k+.5)/segments;
-      const lit=pos<=frac;
-      g.fillStyle(lit?colors[k%colors.length]:0x1c2434,1).fillRect(sx,y,sw,h);
-      if(lit){g.fillStyle(0xffffff,.32).fillRect(sx,y,sw,Math.max(3,h*.28));}
+      const sx=x+k*(sw+gap),pos=reverse?1-(k+.5)/segments:(k+.5)/segments;
+      const cell=[{x:sx+slant,y},{x:sx+sw+slant,y},{x:sx+sw,y:y+h},{x:sx,y:y+h}];
+      const col=pos<=frac?colors[k%colors.length]:(pos<=ghost?0xffd23f:0x1c2434);
+      this.hudPoly(g,cell,col,1,0x05070d,1);
+      if(pos<=frac)this.hudPoly(g,[{x:sx+slant,y},{x:sx+sw+slant,y},{x:sx+sw+slant-3,y:y+h*.34},{x:sx+slant-3,y:y+h*.34}],0xffffff,.30);
     }
   }
   announce(txt){
     this.tweens.killTweensOf(this.announceText);
-    if (this.announceImg) this.tweens.killTweensOf(this.announceImg);
-    if(!txt){this.announceText.setVisible(false);this.announceFx.setVisible(false);
-      this.announceImg?.setVisible(false);return;}
-    const annKey = {"FIGHT!":"v2-fight","K.O.!":"v2-ko","DOUBLE K.O.":"v2-double-ko",
+    if(this.announceImg){this.tweens.killTweensOf(this.announceImg);this.announceImg.setVisible(false);}
+    if(!txt){this.announceText.setVisible(false);this.announceFx.setVisible(false);return;}
+    // Annunci asset di Francesco (famiglia v2), testo solo fallback.
+    const key={"FIGHT!":"v2-fight","K.O.!":"v2-ko","DOUBLE K.O.":"v2-double-ko",
       "PERFECT":"v2-perfect","FINAL ROUND":"v2-final-round","TEMPO!":"v2-time-over",
       "ROUND 1":"v2-round1","ROUND 2":"v2-round2","ROUND 3":"v2-round3"}[txt];
-    if (annKey && this.announceImg && this.hudTex(annKey)) {
+    const hold=txt==="FIGHT!"?500:txt.startsWith("ROUND")||txt==="FINAL ROUND"?600:txt==="PERFECT"?800:1050;
+    if(key && this.hudTex(key)){
       this.announceText.setVisible(false); this.announceFx.setVisible(false);
-      const img = this.announceImg.setTexture(annKey).setPosition(W/2,300)
-        .setAlpha(1).setVisible(true);
-      const w = Math.min(560, Math.max(380, img.width * 1.6));
-      img.setDisplaySize(w, w * img.height / img.width);
-      img.setScale(img.scaleX * 1.35, img.scaleY * 1.35);
-      const baseX = img.scaleX / 1.35, baseY = img.scaleY / 1.35;
-      this.tweens.add({targets:img,scaleX:baseX,scaleY:baseY,duration:300,ease:"Back.easeOut"});
-      const hold=txt==="FIGHT!"?500:txt.startsWith("ROUND")||txt==="FINAL ROUND"?600:txt==="PERFECT"?800:1050;
-      this.tweens.add({targets:img,alpha:0,delay:hold,duration:250,
-        onComplete:()=>img.setVisible(false)});
+      if(!this.announceImg || this.announceImg.texture.key!==key){
+        this.announceImg?.destroy();
+        this.announceImg=this.add.image(W/2,300,key).setDepth(60);
+      }
+      const w=txt==="PERFECT"?300:560;
+      this.announceImg.setDisplaySize(w,w*this.announceImg.height/this.announceImg.width)
+        .setPosition(W/2,300).setAlpha(1).setVisible(true).setScale(this.announceImg.scaleX*1.35);
+      const target=this.announceImg.scaleX/1.35;
+      this.tweens.add({targets:this.announceImg,scaleX:target,scaleY:target,duration:300,ease:"Back.easeOut"});
+      this.tweens.add({targets:this.announceImg,alpha:0,delay:hold,duration:250,
+        onComplete:()=>this.announceImg?.setVisible(false)});
       return;
     }
-    const style={
-      "FIGHT!":["#ffb020","#8f0a18",118],"K.O.!":["#ffd21f","#8f0a18",118],
-      "DOUBLE K.O.":["#ff6a1f","#5a0a12",92],"PERFECT":["#ffe45c","#7c2d12",92],
-      "FINAL ROUND":["#ff4657","#3b0764",82],"TEMPO!":["#fff","#8f0a18",92],
-    }[txt]||["#e9d5ff","#3b0764",84];
-    this.announceText.setText(txt).setColor(style[0]).setStroke(style[1],12)
-      .setFontSize(style[2]).setPosition(W/2,300).setAlpha(1).setVisible(true).setScale(1.45);
-    const g=this.announceFx;g.clear().setVisible(true).setAlpha(1);
-    const half=Math.min(300,42+txt.length*22);
-    for(const side of [-1,1]){
-      const x=W/2+side*half;
-      g.fillStyle(0xffd21f,.95);
-      g.fillPoints([[2,-58],[24,-58],[8,-14],[28,-14],[-16,58],[-2,4],[-22,4]]
-        .map(([dx,dy])=>({x:x+side*dx,y:300+dy})),true);
-      
-    }
+    this.announceText.setText(txt).setColor("#ffb020").setStroke("#5a0a12",12)
+      .setFontSize(84).setPosition(W/2,300).setAlpha(1).setVisible(true).setScale(1.45);
+    this.announceFx.setVisible(false);
     this.tweens.add({targets:this.announceText,scale:1,duration:300,ease:"Back.easeOut"});
-    const hold=txt==="FIGHT!"?500:txt.startsWith("ROUND")||txt==="FINAL ROUND"?600:txt==="PERFECT"?800:1050;
-    this.tweens.add({targets:[this.announceText,this.announceFx],alpha:0,delay:hold,duration:250,
-      onComplete:()=>{this.announceText.setVisible(false);this.announceFx.setVisible(false);}});
+    this.tweens.add({targets:this.announceText,alpha:0,delay:hold,duration:250,
+      onComplete:()=>this.announceText.setVisible(false)});
   }
   drawHud(dt=1/60){
     const g=this.hud;g.clear();
-    const st=this.hudStatic;st.clear();
+    if (this.koMarks) this.koMarks.clear();
+    // Timer a rombo oro come l'asset di Francesco, disegnato a codice:
+    // strati oro/bronzo, rivetti, interno scuro per il numero.
+    { const cx=W/2,cy=56;
+      const dia=r=>[{x:cx,y:cy-r},{x:cx+r,y:cy},{x:cx,y:cy+r},{x:cx-r,y:cy}];
+      this.hudPoly(g,dia(52).map(q=>({x:q.x+3,y:q.y+5})),0x000000,.45);
+      this.hudPoly(g,dia(52),0x8a4a08,1,0xffd21f,3);
+      this.hudPoly(g,dia(45),0xd98a16,1,0xffe45c,2);
+      this.hudPoly(g,dia(37),0x2a1602,1,0xffb020,2);
+      for(const [rx,ry] of [[cx,cy-45],[cx+45,cy],[cx,cy+45],[cx-45,cy]]){
+        g.fillStyle(0xffe45c,1).fillCircle(rx,ry,4);g.lineStyle(1,0x5a2a00,1).strokeCircle(rx,ry,4);}
+      // Stelle dei round vinti: targhetta propria centrata sotto il
+      // timer, staccata da nomi e barre STUN/GUARD (P1 sx, P2 dx).
+      this.hudPoly(g,[{x:cx-52,y:116},{x:cx+52,y:116},{x:cx+42,y:144},{x:cx-42,y:144}],
+        0x0a0f1a,.94,0xffd21f,2);
+      g.lineStyle(2,0xffd21f,.65).lineBetween(cx,121,cx,139);
+      for(let i=0;i<2;i++)for(let k=0;k<2;k++){
+        const won=k<this.match.wins[i];
+        const pop=won&&this.match.wins[i]>this.prevWins[i]&&k===this.match.wins[i]-1
+          ?1+.35*Math.max(0,1-(this.match.phaseT||0)*2):1;
+        this.hudStar(g,cx+(i===0?-36+k*22:36-k*22),130,11*pop,won?0xffd21f:0x39415a,won?1:.55);
+      }
+    }
+    // Cornici ritratto a rombo intere dentro lo schermo, a codice
+    // (rosso P1/blu P2). Niente medaglia con stella: confondeva con
+    // le stelle dei round vinti sotto il timer.
+    for(const i of [0,1]){
+      const cx=i===0?68:W-68,cy=64,acc=i===0?0xff2233:0x1683ff;
+      const dia=r=>[{x:cx,y:cy-r},{x:cx+r,y:cy},{x:cx,y:cy+r},{x:cx-r,y:cy}];
+      this.hudPoly(g,dia(50).map(q=>({x:q.x+3,y:q.y+4})),0x000000,.45);
+      this.hudPoly(g,dia(50),0x0a0f1a,.92,acc,5);
+      this.hudPoly(g,dia(43),0x000000,0,0xffd21f,1);
+    }
 
     this.match.fighters.forEach((f,i)=>{
       f.dhp+=(f.hp-f.dhp)*Math.min(1,dt*5);
       if(Math.abs(f.hp-f.dhp)<.2)f.dhp=f.hp;
       const hpFrac=clamp(f.hp/f.c.maxHp,0,1),ghostFrac=clamp(f.dhp/f.c.maxHp,0,1);
-      const bx=i===0?161:W-161-416,bw=416;
+      const bx=i===0?132:W-132-400,bw=400;
       const low=hpFrac>0&&hpFrac<=.25,pulse=low&&Math.sin(this.match.time*10)>0;
-      this.segBar(g,bx,31,bw,24,ghostFrac,[0xffd23f],i===1,14);
       const hpColors=hpFrac>.25?(i===0?[0xff6a1f,0xff2233,0xffb020]:[0x35e6ff,0x1683ff,0x7ee7ff]):[0xff2233,0xb30d1e];
-      // ridisegna solo segmenti vita sopra ghost
-      const gap=3,sw=(bw-gap*13)/14;
-      for(let k=0;k<14;k++){
-        const pos=i===1?1-(k+.5)/14:(k+.5)/14;
-        if(pos>hpFrac)continue;
-        const sx=bx+k*(sw+gap);
-        g.fillStyle(hpColors[k%hpColors.length],1).fillRect(sx,31,sw,24);
-        g.fillStyle(0xffffff,.34).fillRect(sx,31,sw,6);
-      }
+      this.hudBar(g,bx,50,bw,24,hpFrac,hpColors,i===1,14,i===0?0xff2233:0x1683ff,ghostFrac);
       this.nameTexts[i].setColor(low?"#ff4657":"#ffffff");
-      if (this.dangerImgs?.[i]) this.dangerImgs[i].setVisible(low)
-        .setAlpha(pulse ? 1 : .55);
+      this.dangerTexts?.[i]?.setVisible(low).setAlpha(pulse ? 1 : .55);
+      if (f.ko && this.koMarks) { // X rossa sul ritratto del KO
+        const cx=i===0?68:W-68, cy=64;
+        this.koMarks.lineStyle(7,0xff2233,.95);
+        this.koMarks.lineBetween(cx-26,cy-26,cx+26,cy+26);
+        this.koMarks.lineBetween(cx-26,cy+26,cx+26,cy-26);
+        this.hudPortraits?.[i]?.setTint(0x8a8f9a);
+      } else this.hudPortraits?.[i]?.clearTint?.();
       // stun/guard
       const stunFrac=clamp((f.dmgWindow||0)/42,0,1);
       const guardFrac=f.blocking||f.blockT>0?1:clamp((f.blockStunT||0)/.28,0,1);
-      this.segBar(g,i===0?131:W-554,139,202,16,stunFrac,[0xffd21f,0xffb020],i===1,6);
-      this.segBar(g,i===0?351:W-334,139,202,16,guardFrac,[0x35e6ff,0x1683ff],i===1,6);
+      this.hudBar(g,i===0?132:W-132-168,106,168,13,stunFrac,[0xffd21f,0xffb020],i===1,6,0xffb020);
+      this.hudBar(g,i===0?330:W-330-168,106,168,13,guardFrac,[0x35e6ff,0x1683ff],i===1,6,0x1683ff);
       // super segmentata + MAX
       const enFrac=clamp(f.energy/100,0,1),full=enFrac>=1;
-      const sx=i===0?91:W-91-354;
-      this.segBar(g,sx,654,354,24,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,7);
+      const sx=i===0?42:W-42-392;
+      this.hudBar(g,sx,668,392,22,enFrac,full?[0xffd21f,0xff7a00]:(i===0?[0xff6a1f,0xff2233]:[0x35e6ff,0x1683ff]),i===1,10,i===0?0xff7a00:0x1683ff);
       this.superLabels[i].setText((i===0?"P1":"P2")+" SUPER").setColor(full?"#ffb020":(i===0?"#ffb3ba":"#9fdcff"));
-      this.superMaxTexts[i].setColor(full?"#ffd21f":"#5a6274").setAlpha(full?1:.18).setScale(full?1+.06*Math.sin(this.match.time*8):1);
+      { const mx=i===0?237:W-237; // targhetta MAX integrata alla label
+        this.hudPoly(g,[{x:mx-34,y:634},{x:mx+34,y:634},{x:mx+28,y:662},{x:mx-28,y:662}],
+          full?0x3a2402:0x0a0f1a,.94,full?0xffd21f:0x39415a,2); }
+      this.superMaxTexts[i].setVisible(true).setColor(full?"#ffd21f":"#5a6274").setAlpha(full?1:.35).setScale(full?1+.06*Math.sin(this.match.time*8):1);
       if(full&&!this.superFull[i])this.tweens.add({targets:this.superMaxTexts[i],scale:1.35,duration:150,yoyo:true,ease:"Back.easeOut"});
       this.superFull[i]=full;
       const combo=this.match.combo[i];
       this.comboTexts[i].setText(combo>=2?String(combo):"")
-        .setPosition(i===0?70:W-70, 242);
-      if (this.comboImgs?.[i]) this.comboImgs[i].setVisible(combo>=2);
+        .setPosition(i===0?72:W-72, 182);
+      this.comboLabels[i].setVisible(combo>=2);
+      if(combo>=2){const cx=i===0?72:W-72,acc=i===0?0xff2233:0x1683ff;
+        this.hudPoly(g,[{x:cx-52,y:150},{x:cx+52,y:150},{x:cx+40,y:232},{x:cx-40,y:232}],0x0a0f1a,.92,acc,3);}
       if(combo>this.prevCombo[i]&&combo>=2){
         this.tweens.killTweensOf(this.comboTexts[i]);this.comboTexts[i].setScale(1.22);
         this.tweens.add({targets:this.comboTexts[i],scale:1,duration:150,ease:"Back.easeOut"});
       }
       this.prevCombo[i]=combo;
     });
-    for(let i=0;i<2;i++)for(let k=0;k<2;k++){
-      const won=k<this.match.wins[i];
-      this.roundTexts[i][k].setColor(won?"#ffd21f":"#5a6274").setVisible(!this.starImgs?.[i]?.[k]);
-      if (this.starImgs?.[i]?.[k]) this.starImgs[i][k].setAlpha(won?1:.22);
-      if(won&&this.prevWins[i]<=k&&this.match.wins[i]>this.prevWins[i]){
-        this.roundTexts[i][k].setScale(1.5);
-        this.tweens.add({targets:this.roundTexts[i][k],scale:1,duration:320,ease:"Back.easeOut"});
-      }
-    }
     this.prevWins=[...this.match.wins];
-    this.timerText.setText(this.mode==="training"?"∞":String(Math.max(0,Math.ceil(this.match.timer))));
+    this.timerText.setText(this.mode==="training"?"--":String(Math.max(0,Math.ceil(this.match.timer))));
     const lowTime=this.mode!=="training"&&this.match.timer<=10;
     this.timerText.setColor(lowTime?"#ff2233":"#ffffff");
     this.timerText.setScale(lowTime?1+.07*Math.sin(this.match.time*10):1);
@@ -917,7 +1025,7 @@ export class FightScene extends Phaser.Scene {
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=2.3.6";
+      vid.src = (src || this.stage?.video || "") + "?v=2.3.7";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
