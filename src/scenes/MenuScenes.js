@@ -5,13 +5,13 @@
 // roster completo sbloccato, mirror inclusi.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.3.4";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.3.4";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.3.4";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.3.5";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.3.5";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.3.5";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueFightAssets, queueV2, queueImage, ASSET_V,
   queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.3.4";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.3.5";
 
 const FONT = "AkibaBrawlers, sans-serif";
 const FONT_UI = "AkibaBrawlers, sans-serif";
@@ -334,7 +334,7 @@ export function liveAkihabaraBg(scene){
       const st=MENU_BG_STAGES[stageIdx];
       vid.dataset.stage=st.id;
       vid.poster=st.file;
-      vid.src=st.video+"?v=2.3.4";
+      vid.src=st.video+"?v=2.3.5";
     };
     const sync=()=>{for(const vid of vids){if(!vid.isConnected)continue;
       const r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect();
