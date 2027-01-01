@@ -100,7 +100,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("Versus Akihabara, poster già in cache (dedup)",
     !ks.includes("stage-akihabara"));
   check("HUD v2 suo caricato in Versus, niente vecchi hud-/ann-",
-    ks.includes("v2-health-p1-v23") && ks.includes("v2-fight") &&
+    !ks.includes("v2-health-p1-v23") && ks.includes("v2-fight") &&
     !ks.some(k => k.startsWith("hud-") || k.startsWith("ann-")));
   const total = bytes(s);
   check(`Versus+Fight sciascillo/Bass ~8,0 MB con fx+fg parallax (misurati ${(total / 1048576).toFixed(2)} MB)`,
@@ -238,13 +238,13 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 2.3.6 ovunque",
-    JSON.parse(read("package.json")).version === "2.3.6" &&
+  check("versione 2.3.7 ovunque",
+    JSON.parse(read("package.json")).version === "2.3.7" &&
     index.includes("v2") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=2.3.6") &&
-    index.includes("src/main.js?v=2.3.6"));
+    index.includes("lib/phaser.min.js?v=2.3.7") &&
+    index.includes("src/main.js?v=2.3.7"));
   check("nome Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers Alpha — v2.3.6</title>") && index.includes('id="version">v2.3.6') &&
+    index.includes("<title>Akiba Brawlers Alpha — v2.3.7</title>") && index.includes('id="version">v2.3.7') &&
     index.includes("assets/menu/logo-alpha.png") &&
     index.includes("assets/menu/social-preview-alpha.png") &&
     read("README.md").includes("assets/menu/logo-alpha.png") &&
