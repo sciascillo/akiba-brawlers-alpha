@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx, specialCost, SUPER_COST } from "../data.js?v=2.3.4";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy, chipDamage, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY } from "../combat.js?v=2.3.4";
-import { sfx, voice } from "../audio.js?v=2.3.4";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx, specialCost, SUPER_COST } from "../data.js?v=2.3.5";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy, chipDamage, effectiveRange, meleeHitX, PUSHBACK_DECAY, ADVANCE_DECAY } from "../combat.js?v=2.3.5";
+import { sfx, voice } from "../audio.js?v=2.3.5";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
